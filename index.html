@@ -1,0 +1,1088 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 밀폐공간 작업 안전 내비게이터 | SafeNav</title>
+<meta name="description" content="유해가스 농도 변화를 AI로 예측해 기준 초과 전에 대피시키는 발전설비 정비현장 밀폐공간 안전관리 서비스">
+<style>
+:root{
+  --navy:#0b2545;--navy2:#13315c;--blue:#1d4ed8;--sky:#e8f1ff;--ink:#0f172a;--sub:#475569;--line:#e2e8f0;--bg:#f4f7fb;
+  --ok:#16a34a;--ok-bg:#dcfce7;--cau:#d97706;--cau-bg:#fef3c7;--evac:#ea580c;--evac-bg:#ffedd5;--dan:#dc2626;--dan-bg:#fee2e2;
+  --r:14px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:Pretendard,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.55;word-break:keep-all}
+button{font-family:inherit;cursor:pointer}
+input,select,textarea{font-family:inherit;font-size:14px}
+a{color:var(--blue)}
+.top{position:sticky;top:0;z-index:50;background:var(--navy);color:#fff;display:flex;align-items:center;gap:18px;padding:10px 22px;box-shadow:0 2px 10px rgba(0,0,0,.15);flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:17px;letter-spacing:-.3px}
+.brand .logo{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,#fbbf24,#f97316);display:grid;place-items:center;font-size:18px;color:#0b2545}
+.brand small{display:block;font-weight:500;font-size:11.5px;opacity:.75;letter-spacing:0}
+nav.tabs{display:flex;gap:4px;flex-wrap:wrap;margin-left:auto}
+nav.tabs button{background:transparent;border:0;color:#cbd5e1;padding:8px 13px;border-radius:9px;font-size:14px;font-weight:600}
+nav.tabs button:hover{background:rgba(255,255,255,.08);color:#fff}
+nav.tabs button.on{background:#fff;color:var(--navy)}
+nav.tabs .step{display:inline-block;font-size:11px;opacity:.7;margin-right:4px}
+main{max-width:1320px;margin:0 auto;padding:22px}
+section.view{display:none}
+section.view.on{display:block}
+.card{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:18px;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+.card h3{margin:0 0 12px;font-size:16px;letter-spacing:-.2px}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}
+@media(max-width:980px){.g2,.g3,.g4{grid-template-columns:1fr}}
+.btn{border:1px solid var(--line);background:#fff;color:var(--ink);padding:9px 14px;border-radius:10px;font-weight:600;font-size:14px;display:inline-flex;align-items:center;gap:6px;transition:.15s}
+.btn:hover{border-color:#94a3b8}
+.btn.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.pri:hover{background:#1e40af}
+.btn.warn{background:var(--evac);border-color:var(--evac);color:#fff}
+.btn.dan{background:var(--dan);border-color:var(--dan);color:#fff}
+.btn.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.btn.lg{padding:13px 20px;font-size:15.5px;border-radius:12px}
+.btn.sm{padding:6px 10px;font-size:13px;border-radius:8px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.muted{color:var(--sub)}
+.tag{display:inline-block;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--sky);color:var(--blue)}
+.tag.new{background:#fee2e2;color:#b91c1c}
+.lvl{display:inline-block;font-weight:700;font-size:12.5px;padding:3px 10px;border-radius:99px}
+.lvl0{background:var(--ok-bg);color:var(--ok)}.lvl1{background:var(--cau-bg);color:var(--cau)}.lvl2{background:var(--evac-bg);color:var(--evac)}.lvl3{background:var(--dan-bg);color:var(--dan)}
+.lvlx{background:#e2e8f0;color:#475569}
+
+/* intro */
+.hero{background:linear-gradient(135deg,#0b2545 0%,#13315c 55%,#1d4ed8 100%);color:#fff;border-radius:20px;padding:44px 40px;position:relative;overflow:hidden}
+.hero:after{content:"";position:absolute;right:-80px;top:-80px;width:340px;height:340px;border-radius:50%;background:radial-gradient(circle,rgba(251,191,36,.35),transparent 70%)}
+.hero h1{font-size:34px;line-height:1.3;margin:10px 0 14px;letter-spacing:-.8px}
+.hero p{font-size:16.5px;opacity:.9;max-width:760px;margin:0 0 24px}
+.hero .cta{display:flex;gap:10px;flex-wrap:wrap;position:relative;z-index:2}
+.hero .cta .btn{border:0}
+.hero .kicker{display:inline-block;background:rgba(255,255,255,.14);padding:5px 12px;border-radius:99px;font-size:13px;font-weight:600}
+.pill-yellow{background:#fbbf24!important;color:#0b2545!important}
+.flow3 .card{position:relative;padding-top:22px}
+.flow3 .num{position:absolute;top:-12px;left:18px;background:var(--navy);color:#fff;font-weight:800;border-radius:99px;padding:2px 12px;font-size:13px}
+.flow3 ul{margin:8px 0 0;padding-left:18px;color:var(--sub);font-size:14px}
+table.cmp{width:100%;border-collapse:collapse;font-size:14px}
+table.cmp th,table.cmp td{border-bottom:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top}
+table.cmp th{background:#f8fafc;font-size:13px;color:var(--sub)}
+table.cmp td.new{color:var(--blue);font-weight:600}
+.arch{display:flex;align-items:stretch;gap:8px;flex-wrap:wrap}
+.arch .node{flex:1;min-width:140px;background:#f8fafc;border:1px solid var(--line);border-radius:12px;padding:12px;text-align:center;font-size:13.5px}
+.arch .node b{display:block;font-size:14.5px;margin-bottom:4px}
+.arch .arr{display:grid;place-items:center;color:#94a3b8;font-size:20px}
+.law{border-left:5px solid var(--dan);background:#fff7f7}
+.law ol{margin:6px 0 0;padding-left:20px}
+.law li{margin:3px 0}
+
+/* permit */
+.form-row{display:grid;grid-template-columns:150px 1fr;gap:10px;align-items:center;margin-bottom:10px}
+.form-row label{font-size:13.5px;color:var(--sub);font-weight:600}
+.form-row input,.form-row select{width:100%;padding:8px 10px;border:1px solid #cbd5e1;border-radius:9px;background:#fff}
+.inline{display:flex;gap:8px;align-items:center}
+.inline input{width:100%}
+.unit{font-size:13px;color:var(--sub);white-space:nowrap}
+.gauge{display:flex;align-items:center;gap:18px}
+.gauge .ring{width:120px;height:120px;border-radius:50%;display:grid;place-items:center;position:relative;flex:none}
+.gauge .ring .in{width:92px;height:92px;border-radius:50%;background:#fff;display:grid;place-items:center;text-align:center}
+.gauge .ring b{font-size:30px;line-height:1}
+.fac{display:grid;grid-template-columns:150px 1fr 44px;gap:8px;align-items:center;font-size:13.5px;margin:6px 0}
+.fac .bar{height:10px;background:#f1f5f9;border-radius:99px;overflow:hidden}
+.fac .bar i{display:block;height:100%;background:linear-gradient(90deg,#f59e0b,#ef4444);border-radius:99px}
+.fac .note{grid-column:1/-1;font-size:12.5px;color:var(--sub);margin:-4px 0 4px}
+.reco h4{margin:14px 0 6px;font-size:14px}
+.reco ul{margin:0;padding-left:18px;font-size:14px}
+.reco li{margin:3px 0}
+.chk label{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border:1px solid var(--line);border-radius:10px;margin-bottom:6px;font-size:14px;cursor:pointer;background:#fff}
+.chk label:hover{background:#f8fafc}
+.chk input{margin-top:3px;width:17px;height:17px;flex:none}
+
+/* monitor */
+.banner{border-radius:14px;padding:14px 18px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;color:#fff;transition:background .3s}
+.banner .big{font-size:21px;font-weight:800;letter-spacing:-.4px}
+.banner .sub{font-size:14px;opacity:.92}
+.banner.l0{background:var(--ok)}.banner.l1{background:var(--cau)}.banner.l2{background:var(--evac)}.banner.l3{background:var(--dan);animation:blink 1s infinite}
+.banner.lx{background:#64748b}
+@keyframes blink{50%{background:#991b1b}}
+.statbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:12px 0}
+.stat{background:#fff;border:1px solid var(--line);border-radius:10px;padding:7px 12px;font-size:13px}
+.stat b{font-size:15px}
+.ctrl{display:flex;gap:6px;flex-wrap:wrap}
+.mon{display:grid;grid-template-columns:300px 1fr 340px;gap:14px}
+@media(max-width:1180px){.mon{grid-template-columns:1fr}}
+.wcard{background:#fff;border:2px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px;cursor:pointer;transition:.15s}
+.wcard.sel{border-color:var(--blue);box-shadow:0 0 0 3px rgba(29,78,216,.12)}
+.wcard.out{opacity:.55}
+.wcard .hd{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.wcard .nm{font-weight:700;font-size:14.5px}
+.wcard .meta{font-size:12px;color:var(--sub)}
+.gv{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:8px}
+.gv div{background:#f8fafc;border-radius:8px;padding:5px 4px;text-align:center}
+.gv small{display:block;font-size:10.5px;color:var(--sub)}
+.gv b{font-size:15px}
+.gv .s1{background:var(--cau-bg);color:var(--cau)}.gv .s2{background:var(--evac-bg);color:var(--evac)}.gv .s3{background:var(--dan-bg);color:var(--dan)}
+.wcard .pred{font-size:12.5px;margin-top:6px;font-weight:600}
+.motion{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;color:var(--sub)}
+.motion i{width:8px;height:8px;border-radius:50%;background:var(--ok);display:inline-block}
+.motion.dn i{background:var(--dan)}
+.chartbox{position:relative;height:330px}
+.chartbox canvas{width:100%;height:100%;display:block}
+.gtabs{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px}
+.gtabs button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:5px 10px;font-size:13px;font-weight:600;color:var(--sub)}
+.gtabs button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.ai-tbl{width:100%;border-collapse:collapse;font-size:13px}
+.ai-tbl th,.ai-tbl td{padding:6px 5px;border-bottom:1px solid var(--line);text-align:right}
+.ai-tbl th:first-child,.ai-tbl td:first-child{text-align:left}
+.ai-tbl th{color:var(--sub);font-weight:600;font-size:12px}
+.cause{background:#f8fafc;border-radius:10px;padding:10px 12px;font-size:13.5px;margin-top:10px}
+.cause b{display:block;margin-bottom:4px}
+.cause ul{margin:4px 0 0;padding-left:18px}
+.log{max-height:300px;overflow:auto;font-size:13px}
+.log div{padding:6px 2px;border-bottom:1px dashed var(--line);display:grid;grid-template-columns:62px 1fr;gap:6px}
+.log time{color:var(--sub);font-variant-numeric:tabular-nums}
+.log .e3{color:var(--dan);font-weight:700}.log .e2{color:var(--evac);font-weight:700}.log .e1{color:var(--cau);font-weight:600}.log .e9{color:var(--blue);font-weight:600}
+.kpi{display:flex;gap:10px;flex-wrap:wrap}
+.kpi .k{flex:1;min-width:120px;background:linear-gradient(135deg,#eff6ff,#fff);border:1px solid #bfdbfe;border-radius:12px;padding:10px 12px}
+.kpi .k small{display:block;color:var(--sub);font-size:12px}
+.kpi .k b{font-size:19px;color:var(--blue);white-space:nowrap}
+.wear{background:#0f172a;color:#e2e8f0;border-radius:18px;padding:12px;font-variant-numeric:tabular-nums}
+.wear .t{font-size:12px;opacity:.7;display:flex;justify-content:space-between}
+.wear .vals{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+.wear .vals div{background:#1e293b;border-radius:10px;padding:6px 8px}
+.wear .vals small{font-size:11px;opacity:.7;display:block}
+.wear .vals b{font-size:19px}
+.wear .msg{margin-top:8px;border-radius:10px;padding:7px;text-align:center;font-weight:700;font-size:14px}
+.empty{text-align:center;padding:60px 20px}
+.empty .ic{font-size:44px}
+
+/* records */
+table.rec{width:100%;border-collapse:collapse;font-size:13.5px;background:#fff}
+table.rec th,table.rec td{border-bottom:1px solid var(--line);padding:9px 10px;text-align:left}
+table.rec th{background:#f8fafc;color:var(--sub);font-size:12.5px;position:sticky;top:0}
+table.rec tr:hover td{background:#f8fafc}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.toolbar input,.toolbar select{padding:8px 10px;border:1px solid #cbd5e1;border-radius:9px}
+
+/* analysis */
+.drop{border:2px dashed #93c5fd;background:#f8fbff;border-radius:14px;padding:26px;text-align:center}
+.drop.hover{background:#e0edff}
+.small-charts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:980px){.small-charts{grid-template-columns:1fr}}
+.small-charts .chartbox{height:220px}
+
+/* modal */
+.modal{position:fixed;inset:0;background:rgba(15,23,42,.55);display:none;z-index:100;align-items:flex-start;justify-content:center;padding:30px 14px;overflow:auto}
+.modal.on{display:flex}
+.modal .box{background:#fff;border-radius:16px;max-width:900px;width:100%;padding:24px;position:relative}
+.modal .x{position:absolute;right:14px;top:12px;border:0;background:#f1f5f9;border-radius:8px;width:32px;height:32px;font-size:18px}
+.rescue .box{border-top:8px solid var(--dan)}
+.rescue h2{color:var(--dan);margin:0 0 10px}
+.callbox{background:#fef2f2;border:1px solid #fecaca;border-radius:12px;padding:14px;font-size:14.5px;white-space:pre-line}
+.rep h2{margin:0 0 4px;font-size:21px}
+.rep table{width:100%;border-collapse:collapse;font-size:13.5px;margin:8px 0 14px}
+.rep th,.rep td{border:1px solid #cbd5e1;padding:7px 9px;text-align:left;vertical-align:top}
+.rep th{background:#f1f5f9;width:150px;font-weight:600}
+.rep .stt th{width:auto;text-align:center}.rep .stt td{text-align:center}
+.rep .okmark{color:var(--ok);font-weight:800}.rep .ngmark{color:var(--dan);font-weight:800}
+.caption{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:rgba(15,23,42,.94);color:#fff;padding:14px 22px;border-radius:14px;max-width:min(860px,92vw);font-size:16px;z-index:90;display:none;box-shadow:0 10px 30px rgba(0,0,0,.3);text-align:center}
+.caption.on{display:block}
+.caption small{display:block;font-size:12px;opacity:.6;margin-top:6px}
+@media(max-width:700px){.top{position:static;padding:10px 14px}.hero{padding:28px 20px}.hero h1{font-size:26px}main{padding:14px}.form-row{grid-template-columns:1fr;gap:4px}.fac{grid-template-columns:110px 1fr 40px}}
+footer{max-width:1320px;margin:10px auto 30px;padding:0 22px;color:var(--sub);font-size:12.5px}
+.toast{position:fixed;right:20px;top:70px;background:var(--navy);color:#fff;padding:10px 16px;border-radius:10px;z-index:120;display:none;font-size:14px}
+@media print{
+  body *{visibility:hidden!important}
+  #modal,#modal *{visibility:visible!important}
+  #modal{position:absolute;inset:0;background:#fff;padding:0;display:block}
+  #modal .box{box-shadow:none;max-width:none;padding:0}
+  #modal .x,#modal .noprint{display:none!important}
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="brand"><div class="logo">⛑</div><div>AI 밀폐공간 작업 안전 내비게이터<small>SafeNav · 발전설비 정비현장 질식·중독 사고 예방</small></div></div>
+  <nav class="tabs" id="tabs">
+    <button data-view="intro" class="on">서비스 소개</button>
+    <button data-view="permit"><span class="step">①</span>작업 전 · AI 위험평가</button>
+    <button data-view="monitor"><span class="step">②</span>작업 중 · 실시간 관제</button>
+    <button data-view="records"><span class="step">③</span>작업 후 · 측정기록</button>
+    <button data-view="analysis">실측 데이터 분석</button>
+  </nav>
+</header>
+
+<main>
+<!-- ================= INTRO ================= -->
+<section class="view on" id="v-intro">
+  <div class="hero">
+    <span class="kicker">⚡ 한전KPS AI 활용 안전지원 서비스 제안</span>
+    <h1>경보가 울린 뒤가 아니라,<br>위험이 오기 <span style="color:#fbbf24">전에</span> 대피시킵니다</h1>
+    <p>보일러 노내·탱크·집수정·전력구 같은 밀폐공간 정비작업에서 산소·유해가스 농도의 <b>변화 추세</b>를 AI가 분석해 기준 초과 시점을 미리 예측합니다. 작업허가부터 실시간 감시, 쓰러짐 감지와 119 신고, 법정 측정기록 보존까지 한 흐름으로 처리합니다.</p>
+    <div class="cta">
+      <button class="btn lg pill-yellow" onclick="startDemo('gas')">▶ 1분 자동 시연 ― 예측 대피</button>
+      <button class="btn lg" onclick="startDemo('down')">▶ 자동 시연 ― 쓰러짐 감지·119</button>
+      <button class="btn lg" onclick="go('permit')">직접 작업허가 만들어 보기 →</button>
+    </div>
+  </div>
+
+  <div class="grid g3 flow3" style="margin-top:26px">
+    <div class="card"><span class="num">① 작업 전</span><h3>AI 위험평가·작업허가</h3>
+      <div class="muted" style="font-size:14px">설비 종류, 작업 내용, 환기 조건, 과거 측정 이력을 분석해 위험등급을 매기고, 사전 환기시간·측정 위치·보호구·감시인 배치를 자동으로 권고합니다.</div>
+      <ul><li>판단 근거를 항목별 점수로 공개(설명 가능한 AI)</li><li>2025.12 개정 규칙 필수 확인사항 체크 후 허가 발급</li></ul></div>
+    <div class="card"><span class="num">② 작업 중</span><h3>실시간 감시·추세 예측</h3>
+      <div class="muted" style="font-size:14px">작업자 개인 복합가스측정기와 내부 고정센서 값을 실시간으로 모아 <b>"몇 분 뒤 기준 초과"</b>를 예측하고, 작업자·감시인·관리자에게 동시에 알립니다.</div>
+      <ul><li>원인 추정(환기 중단·화기·슬러지 교반·질소 유입)과 조치 안내</li><li>움직임 없음 → 응답 요청 → 쓰러짐 판정 → 119 신고 문안 자동 생성</li></ul></div>
+    <div class="card"><span class="num">③ 작업 후</span><h3>측정기록 자동화·학습</h3>
+      <div class="muted" style="font-size:14px">측정자·일시·장소·적정공기 여부가 담긴 측정기록과 작업 보고서를 자동 생성하고 <b>3년 보존기한</b>을 관리합니다.</div>
+      <ul><li>인쇄·CSV 내보내기·백업</li><li>쌓인 이력이 다음 작업의 위험평가에 다시 반영</li></ul></div>
+  </div>
+
+  <div class="card law" style="margin-top:18px">
+    <h3>📌 2025년 12월 1일 시행 「산업안전보건기준에 관한 규칙」 개정사항에 바로 대응합니다</h3>
+    <ol>
+      <li>산소·유해가스 농도를 측정·평가하는 사람에게 <b>측정장비 지급</b> → 작업 전 체크리스트에서 확인</li>
+      <li>측정·평가 결과를 <b>기록하고 3년간 보존</b> → 측정기록 자동 생성·보존기한 관리</li>
+      <li>작업자에게 이상이 생기면 <b>감시인이 119에 신고</b>하고 안내에 따라 조치 → 쓰러짐 판정 즉시 신고 문안·구조 수칙 표시</li>
+      <li>작업 시작 전 근로자의 <b>위험성·안전수칙 인지 확인 및 교육</b> → 허가 발급 전 필수 확인</li>
+    </ol>
+    <div class="muted" style="font-size:12.5px;margin-top:6px">출처: 고용노동부 공지 「질식사고 예방 핵심 안전보건규칙 개정사항 안내(12.1. 시행)」(2025.12.1)</div>
+  </div>
+
+  <div class="card" style="margin-top:18px">
+    <h3>기존 방식과 무엇이 다른가</h3>
+    <table class="cmp">
+      <tr><th style="width:18%">구분</th><th>기존 방식</th><th>AI 안전 내비게이터</th></tr>
+      <tr><td>측정</td><td>작업 전 1회 측정 후 입장</td><td class="new">작업 전·중·후 연속측정, 2초 간격 자동 수집</td></tr>
+      <tr><td>경보</td><td>기준을 넘은 <b>뒤</b> 경보 → 대피 시간 부족</td><td class="new">농도 추세로 기준 도달 시간을 예측해 <b>넘기 전</b> 대피 권고</td></tr>
+      <tr><td>원인 파악</td><td>현장 판단에 의존</td><td class="new">송풍기·작업 상태와 가스 패턴으로 원인 추정, 조치 안내</td></tr>
+      <tr><td>쓰러짐 대응</td><td>감시인이 육안으로 확인</td><td class="new">움직임 센서로 자동 감지, 119 신고 문안·2차 재해 방지 수칙 즉시 표시</td></tr>
+      <tr><td>기록</td><td>수기·개인 측정기에 흩어짐</td><td class="new">법정 기록 항목 자동 작성, 3년 보존 관리, 다음 위험평가에 재활용</td></tr>
+    </table>
+  </div>
+
+  <div class="card" style="margin-top:18px">
+    <h3>시스템 구성</h3>
+    <div class="arch">
+      <div class="node"><b>현장 센서</b>개인 복합가스측정기<br>(O₂·CO·H₂S·LEL·움직임)<br>내부 고정센서·송풍기 상태</div>
+      <div class="arr">→</div>
+      <div class="node"><b>무선 게이트웨이</b>입구 설치<br>LTE·LoRa·Wi-Fi</div>
+      <div class="arr">→</div>
+      <div class="node"><b>사내망 서버</b>데이터 저장<br>예측 모델 구동<br>(외부 클라우드 불필요)</div>
+      <div class="arr">→</div>
+      <div class="node"><b>알림·관제</b>작업자 진동·음성<br>감시인 태블릿<br>관리자 관제화면</div>
+    </div>
+    <div class="grid g3" style="margin-top:14px;font-size:13.5px">
+      <div><b>위험평가 모델</b><div class="muted">공간·작업·환기·정지시간·이력 요인을 가중 합산하고, 같은 설비의 과거 경보 이력으로 보정합니다. 판단 근거를 점수로 그대로 보여 줍니다.</div></div>
+      <div><b>농도 예측 모델</b><div class="muted">최근 측정값에 지수가중 회귀를 적용해 추세를 구하고, 환기 희석으로 농도가 멈추는 포화 곡선인지 스스로 판별해 과잉 경보를 줄입니다. 그 결과로 기준 도달 시간과 불확실성 구간을 계산합니다. 실측 데이터가 쌓이면 학습형 시계열 모델로 고도화할 수 있습니다.</div></div>
+      <div><b>보안</b><div class="muted">이 화면은 외부 라이브러리 없이 파일 하나로 동작해, 인터넷이 차단된 사내망 PC에서도 그대로 열립니다.</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= PERMIT ================= -->
+<section class="view" id="v-permit">
+  <div class="grid g2">
+    <div class="card">
+      <h3>작업허가 정보 입력</h3>
+      <div class="form-row"><label>사업소·설비</label><input id="p-site" value="○○발전본부 1호기"></div>
+      <div class="form-row"><label>밀폐공간 유형</label><select id="p-space"></select></div>
+      <div class="form-row"><label>작업 내용</label><select id="p-work"></select></div>
+      <div class="form-row"><label>공간 체적</label><div class="inline"><input id="p-vol" type="number" min="5" value="80"><span class="unit">m³</span></div></div>
+      <div class="form-row"><label>송풍기 풍량</label><div class="inline"><input id="p-flow" type="number" min="0" value="30"><span class="unit">m³/분 (없으면 0)</span></div></div>
+      <div class="form-row"><label>출입구(개구부) 수</label><div class="inline"><input id="p-open" type="number" min="1" value="2"><span class="unit">개</span></div></div>
+      <div class="form-row"><label>작업 인원</label><div class="inline"><input id="p-crew" type="number" min="1" max="6" value="3"><span class="unit">명 (최대 6)</span></div></div>
+      <div class="form-row"><label>예정 작업시간</label><div class="inline"><input id="p-dur" type="number" min="0.5" step="0.5" value="4"><span class="unit">시간</span></div></div>
+      <div class="form-row"><label>설비 정지 후 경과</label><div class="inline"><input id="p-shut" type="number" min="0" value="24"><span class="unit">시간</span></div></div>
+      <div class="form-row"><label>질소 퍼지·봉입 여부</label><select id="p-purge"><option value="0">없음</option><option value="1">있음(불활성가스 사용)</option></select></div>
+      <div class="form-row"><label>측정자</label><input id="p-meas" value="측정자 이○○"></div>
+      <div class="form-row"><label>감시인</label><input id="p-sup" value="감시인 김○○"></div>
+      <div class="muted" style="font-size:12.5px">값을 바꾸면 오른쪽 위험평가가 즉시 다시 계산됩니다.</div>
+    </div>
+
+    <div>
+      <div class="card">
+        <h3>AI 위험평가 결과</h3>
+        <div class="gauge">
+          <div class="ring" id="r-ring"><div class="in"><div><b id="r-score">0</b><div style="font-size:12px" class="muted">/ 100</div></div></div></div>
+          <div><div id="r-grade" class="lvl lvl0" style="font-size:15px">-</div>
+            <div id="r-sum" style="margin-top:8px;font-size:14px"></div></div>
+        </div>
+        <h4 style="margin:16px 0 4px;font-size:14px">판단 근거 (요인별 점수)</h4>
+        <div id="r-fac"></div>
+      </div>
+      <div class="card reco" style="margin-top:16px" id="r-reco"></div>
+      <div class="card chk" style="margin-top:16px">
+        <h3>작업 전 필수 확인 <span class="tag new">2025.12.1 개정 반영</span></h3>
+        <div id="chk"></div>
+        <button class="btn pri lg" id="btn-issue" style="width:100%;margin-top:8px" disabled>모든 항목을 확인하면 작업허가가 발급됩니다</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= MONITOR ================= -->
+<section class="view" id="v-monitor">
+  <div id="mon-empty" class="card empty">
+    <div class="ic">📡</div>
+    <h3>진행 중인 작업이 없습니다</h3>
+    <p class="muted">작업 전 단계에서 작업허가를 발급하면 실시간 관제가 시작됩니다. 바로 보고 싶으시면 자동 시연을 눌러 보세요.</p>
+    <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+      <button class="btn pri" onclick="go('permit')">작업허가 발급하러 가기</button>
+      <button class="btn" onclick="startDemo('gas')">▶ 자동 시연 ― 예측 대피</button>
+      <button class="btn" onclick="startDemo('down')">▶ 자동 시연 ― 쓰러짐 감지</button>
+    </div>
+  </div>
+  <div id="mon-body" style="display:none">
+    <div class="banner l0" id="banner"><div class="big" id="ban-big">정상 작업 중</div><div class="sub" id="ban-sub"></div><div style="margin-left:auto" class="ctrl" id="ban-act"></div></div>
+    <div class="statbar">
+      <div class="stat">작업 <b id="s-title">-</b></div>
+      <div class="stat">경과 <b id="s-elapsed">00:00</b></div>
+      <div class="stat">송풍기 <b id="s-fan">가동</b></div>
+      <div class="stat">작업 상태 <b id="s-work">대기</b></div>
+      <div class="stat">입장 인원 <b id="s-in">0</b></div>
+      <div style="margin-left:auto" class="ctrl">
+        <button class="btn sm" id="b-play">⏸ 일시정지</button>
+        <select id="b-speed" class="btn sm"><option value="1">실제 속도</option><option value="5">5배속</option><option value="10" selected>10배속</option><option value="20">20배속</option><option value="60">60배속</option></select>
+        <button class="btn sm" id="b-voice">🔊 음성 켜짐</button>
+      </div>
+    </div>
+    <div class="card" style="padding:12px 14px;margin-bottom:14px">
+      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+        <b style="font-size:13px;margin-right:4px">현장 상황 재현</b>
+        <button class="btn sm" id="sc-work">🔧 작업 시작</button>
+        <button class="btn sm" id="sc-fan">🌀 송풍기 정지</button>
+        <button class="btn sm" id="sc-sludge">🪣 슬러지 교반(H₂S 방출)</button>
+        <button class="btn sm" id="sc-n2">🧪 질소 유입(밸브 누설)</button>
+        <button class="btn sm" id="sc-down">🧍 선택 작업자 쓰러짐</button>
+        <span style="margin-left:auto;display:flex;gap:6px">
+          <button class="btn sm warn" id="sc-evac">📢 대피 지시</button>
+          <button class="btn sm" id="sc-reenter">↩ 재입장</button>
+          <button class="btn sm pri" id="sc-end">작업 종료·보고서 생성</button>
+        </span>
+      </div>
+    </div>
+    <div class="mon">
+      <div><div id="wlist"></div></div>
+      <div>
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+            <h3 style="margin:0" id="ch-title">농도 추이와 AI 예측</h3>
+            <div class="gtabs" id="gtabs" style="margin:0"></div>
+          </div>
+          <div class="muted" style="font-size:12.5px;margin:4px 0 8px">실선: 측정값 · 파란 점선: AI 예측(음영은 95% 불확실성 구간) · 빨간 점선 곡선: 대피하지 않았다면(가상 계산) · 빨간 선: 법정 기준 · 노란 선: 주의값</div>
+          <div class="chartbox"><canvas id="cv-main"></canvas></div>
+        </div>
+        <div class="card" style="margin-top:14px">
+          <h3>AI 예측 성과</h3>
+          <div class="kpi">
+            <div class="k"><small>첫 예측 경보</small><b id="k-pred">-</b></div>
+            <div class="k"><small id="k-exc-l">실제 기준 초과</small><b id="k-exc">-</b></div>
+            <div class="k"><small>예측 선행시간</small><b id="k-lead">-</b></div>
+            <div class="k"><small>대피 시점</small><b id="k-safe">-</b></div>
+          </div>
+          <div class="muted" style="font-size:12.5px;margin-top:8px">선행시간 = 기준 초과 시각 − AI가 대피를 권고한 시각. 기존 경보기는 기준을 넘는 순간 울리므로, 이 시간만큼 대피 여유가 늘어납니다. 대피로 작업이 멈춰 기준을 넘지 않은 경우에는 대피 시점 상태를 이어 계산한 가상 초과 시각을 씁니다.</div>
+        </div>
+      </div>
+      <div>
+        <div class="card">
+          <h3 id="ai-title">AI 분석</h3>
+          <table class="ai-tbl" id="ai-tbl"></table>
+          <div class="cause" id="ai-cause"></div>
+        </div>
+        <div class="card" style="margin-top:14px">
+          <h3>작업자 단말 화면</h3>
+          <div class="wear" id="wear"></div>
+        </div>
+        <div class="card" style="margin-top:14px">
+          <h3>이벤트 기록</h3>
+          <div class="log" id="log"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= RECORDS ================= -->
+<section class="view" id="v-records">
+  <div class="card">
+    <h3>밀폐공간 산소·유해가스 측정기록 대장 <span class="tag">3년 보존</span></h3>
+    <div class="toolbar">
+      <input id="rf-q" placeholder="사업소·공간·측정자 검색">
+      <select id="rf-s"><option value="">전체 공간</option></select>
+      <select id="rf-a"><option value="">전체</option><option value="alarm">경보 발생 건</option><option value="ok">이상 없음</option></select>
+      <span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap">
+        <button class="btn sm" onclick="exportLedgerCSV()">대장 CSV</button>
+        <button class="btn sm" onclick="backupJSON()">백업 저장</button>
+        <label class="btn sm" style="cursor:pointer">백업 불러오기<input type="file" accept=".json" id="restore" hidden></label>
+      </span>
+    </div>
+    <div class="grid g4" style="margin-bottom:12px" id="rec-kpi"></div>
+    <div style="overflow:auto;max-height:560px"><table class="rec" id="rec-tbl"></table></div>
+    <div class="muted" style="font-size:12.5px;margin-top:8px">‘예시’ 표시 기록은 위험평가 이력 학습을 보여 주기 위한 가상 데이터입니다. 기록은 이 브라우저에 저장되며, 실제 운영 시에는 사내망 서버에 저장합니다.</div>
+  </div>
+</section>
+
+<!-- ================= ANALYSIS ================= -->
+<section class="view" id="v-analysis">
+  <div class="grid g2">
+    <div class="card">
+      <h3>실측 데이터로 AI 예측 검증</h3>
+      <p class="muted" style="font-size:14px;margin-top:0">복합가스측정기에서 내려받은 CSV를 넣으면, 같은 예측 모델을 측정값에 그대로 돌려 <b>기준 초과보다 몇 분 먼저 경보가 울렸을지</b> 계산합니다. 파일은 서버로 전송되지 않고 이 브라우저 안에서만 처리됩니다.</p>
+      <div class="drop" id="drop">
+        <div style="font-size:30px">📄</div>
+        <div><b>CSV 파일을 끌어다 놓거나</b></div>
+        <label class="btn pri" style="margin-top:8px;cursor:pointer">파일 선택<input type="file" id="csvfile" accept=".csv,.txt" hidden></label>
+        <div class="muted" style="font-size:12.5px;margin-top:8px">열 이름 예: time, O2, CO, H2S, LEL (시간, 산소, 일산화탄소, 황화수소, 가연성 한글도 인식)</div>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+        <button class="btn" onclick="loadSampleCSV()">예시 데이터로 검증해 보기</button>
+        <button class="btn" onclick="downloadTemplate()">CSV 양식 내려받기</button>
+      </div>
+    </div>
+    <div class="card">
+      <h3>검증 설정</h3>
+      <div class="form-row"><label>선행 경보 기준</label><div class="inline"><input id="a-lead" type="number" value="5" min="1" max="30"><span class="unit">분 이내 초과 예상 시 경보</span></div></div>
+      <div class="form-row"><label>추세 분석 구간</label><div class="inline"><input id="a-win" type="number" value="120" min="30" max="900"><span class="unit">초</span></div></div>
+      <div id="a-sum" class="muted" style="font-size:14px">데이터를 불러오면 결과가 여기에 표시됩니다.</div>
+    </div>
+  </div>
+  <div class="card" style="margin-top:16px;display:none" id="a-res">
+    <h3>검증 결과</h3>
+    <div class="kpi" id="a-kpi" style="margin-bottom:12px"></div>
+    <div class="small-charts" id="a-charts"></div>
+    <h4 style="margin:16px 0 6px">기준 초과 사건별 선행시간</h4>
+    <div style="overflow:auto"><table class="rec" id="a-tbl"></table></div>
+  </div>
+</section>
+</main>
+
+<footer>
+  본 서비스는 한전KPS 「AI 활용 전력설비 정비 및 안전지원 서비스 아이디어 공모전」 제안을 위해 제작한 작동형 시제품입니다. 현장 센서 입력은 가상 시뮬레이터 또는 사용자가 넣은 CSV 파일로 대신합니다. 적정공기 기준: 산소 18% 이상 23.5% 미만, 일산화탄소 30ppm 미만, 황화수소 10ppm 미만(산업안전보건기준에 관한 규칙). 가연성가스 10%LEL은 일반적인 경보 설정값입니다.
+</footer>
+
+<div class="modal" id="modal"><div class="box"><button class="x" onclick="closeModal()">×</button><div id="modal-body"></div></div></div>
+<div class="caption" id="caption"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict';
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
+
+/* ---------------- 기준·설비 정의 ---------------- */
+const GASES=[
+ {k:'O2',name:'산소',sym:'O₂',unit:'%',dec:1,type:'low',limit:18,hiLimit:23.5,warn:19.5,yMin:16,yMax:22,minSlope:0.0006,noise:0.03},
+ {k:'CO',name:'일산화탄소',sym:'CO',unit:'ppm',dec:1,type:'high',limit:30,warn:20,yMin:0,yMax:45,minSlope:0.004,noise:0.5},
+ {k:'H2S',name:'황화수소',sym:'H₂S',unit:'ppm',dec:1,type:'high',limit:10,warn:5,yMin:0,yMax:16,minSlope:0.0015,noise:0.1},
+ {k:'LEL',name:'가연성가스',sym:'LEL',unit:'%LEL',dec:1,type:'high',limit:10,warn:5,yMin:0,yMax:16,minSlope:0.002,noise:0.25},
+];
+const G=Object.fromEntries(GASES.map(g=>[g.k,g]));
+const SPACES=[
+ {id:'boiler',name:'보일러 노내(화로)',base:30,emit:{CO:0.35,LEL:0.03},risk:['CO','O2'],desc:'잔류 연소가스, 화기작업 시 일산화탄소 축적'},
+ {id:'duct',name:'연도·배기덕트',base:32,emit:{CO:0.6},risk:['CO','O2'],desc:'배기가스 잔류·역류에 따른 일산화탄소'},
+ {id:'silo',name:'석탄 사일로·벙커',base:42,emit:{CO:1.1,LEL:0.4},risk:['CO','LEL','O2'],desc:'석탄 자연발화에 따른 일산화탄소·메탄 발생'},
+ {id:'tank',name:'연료유 저장탱크',base:42,emit:{LEL:0.8,H2S:0.15},risk:['LEL','H2S','O2'],desc:'잔류 유증기에 따른 화재·폭발, 황화수소'},
+ {id:'sump',name:'집수정·폐수처리조',base:42,emit:{H2S:0.55},risk:['H2S','O2'],desc:'유기물 부패에 따른 황화수소·산소결핍'},
+ {id:'trans',name:'변압기 내부(질소 봉입)',base:38,emit:{},risk:['O2'],o2start:20.4,desc:'잔류·유입 질소에 따른 산소결핍'},
+ {id:'cable',name:'전력구·케이블 맨홀',base:28,emit:{CO:0.1,H2S:0.12},risk:['O2','H2S','CO'],desc:'환기 불량 지하공간의 산소결핍·유해가스'},
+ {id:'cond',name:'복수기 수실',base:28,emit:{H2S:0.12},risk:['O2','H2S'],o2start:20.7,desc:'배수 후 산소결핍·부패가스'},
+];
+const WORKS=[
+ {id:'inspect',name:'육안 점검·측정',add:0,src:{},role:'점검자'},
+ {id:'weld',name:'용접·용단(화기작업)',add:18,src:{CO:6,n2:0.004},fire:true,role:'용접사'},
+ {id:'paint',name:'도장·코팅(유기용제)',add:16,src:{LEL:2.4},role:'도장공'},
+ {id:'sludge',name:'슬러지·퇴적물 제거',add:15,src:{H2S:1.3},role:'청소원'},
+ {id:'grind',name:'그라인딩·해체',add:8,src:{CO:0.8},fire:true,role:'정비원'},
+ {id:'clean',name:'화학세정',add:12,src:{H2S:0.4,LEL:0.6},role:'세정원'},
+];
+const SP=Object.fromEntries(SPACES.map(s=>[s.id,s])), WK=Object.fromEntries(WORKS.map(w=>[w.id,w]));
+const LVTXT=['정상','주의','대피 권고','즉시 대피'];
+const ZF={'상':{CO:1,H2S:.7,LEL:.85,O2:.9},'중':{CO:1,H2S:1,LEL:1,O2:1},'하':{CO:1,H2S:1.35,LEL:1.2,O2:1.1}};
+
+/* ---------------- 공통 ---------------- */
+const S={view:'intro',session:null,voice:true,speed:10,playing:true,demo:null,holdUntil:0,sel:0,gas:'CO'};
+function go(v){if(!S.demo)caption(null);S.view=v;$$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.view===v));$$('section.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));window.scrollTo(0,0);if(v==='records')renderRecords();if(v==='monitor')requestAnimationFrame(renderMonitor);}
+$$('#tabs button').forEach(b=>b.onclick=()=>go(b.dataset.view));
+function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast._t);toast._t=setTimeout(()=>e.style.display='none',2600)}
+function fmtMS(s){s=Math.max(0,Math.round(s));const m=Math.floor(s/60),x=s%60;return (m<10?'0':'')+m+':'+(x<10?'0':'')+x}
+function fmtDur(s){s=Math.round(s);if(s<60)return s+'초';const m=Math.floor(s/60),x=s%60;return m+'분'+(x?' '+x+'초':'')}
+function pad(n){return (n<10?'0':'')+n}
+function fmtDate(d){d=new Date(d);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+' '+pad(d.getHours())+':'+pad(d.getMinutes())}
+function fmtClock(d){d=new Date(d);return pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds())}
+function fv(g,v){return v==null||isNaN(v)?'-':(+v).toFixed(G[g].dec)}
+function gn(){let s=Date.now()%2147483647;return()=>{s=s*16807%2147483647;return(s-1)/2147483646}}
+let rnd=Math.random;
+function gauss(){let u=0,v=0;while(!u)u=rnd();while(!v)v=rnd();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
+function gasState(g,v){const d=G[g];if(v==null)return 0;if(d.type==='low'){if(v<d.limit||v>=d.hiLimit)return 3;if(v<d.warn)return 1;return 0}if(v>=d.limit)return 3;if(v>=d.warn)return 1;return 0}
+
+/* ---------------- 음성·경고음 ---------------- */
+let actx=null;
+function beep(level){if(!S.voice)return;try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const n=level>=3?3:level>=2?2:1;for(let i=0;i<n;i++){const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=level>=3?990:level>=2?880:660;o.connect(g);g.connect(actx.destination);const t=actx.currentTime+i*0.22;g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.18,t+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t+0.18);o.start(t);o.stop(t+0.2)}}catch(e){}}
+function speak(t){if(!S.voice||!('speechSynthesis' in window))return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='ko-KR';u.rate=1.08;speechSynthesis.speak(u)}catch(e){}}
+
+/* ---------------- 기록 저장소 ---------------- */
+const RKEY='safenav.records.v1';
+function loadRecords(){let r=store.get(RKEY,null);if(!r){r=seedRecords();store.set(RKEY,r)}return r}
+function saveRecords(r){if(!store.set(RKEY,r))toast('브라우저 저장 공간이 부족해 기록을 저장하지 못했습니다. 백업 저장을 이용하세요.')}
+function seedRecords(){
+  const R=(()=>{let s=20261205;return()=>{s=s*16807%2147483647;return s/2147483647}})();
+  const list=[],now=Date.now();
+  const plan=[['boiler','weld',1],['boiler','inspect',0],['boiler','weld',1],['silo','inspect',1],['sump','sludge',1],['sump','inspect',0],['tank','paint',1],['tank','inspect',0],['trans','inspect',1],['cable','inspect',0],['cond','clean',0],['duct','grind',0],['boiler','grind',0],['sump','sludge',0]];
+  plan.forEach((p,i)=>{const sp=SP[p[0]],wk=WK[p[1]];const d=new Date(now-(i*21+3+Math.floor(R()*8))*86400000);d.setHours(9+Math.floor(R()*5),Math.floor(R()*60));
+    const al=p[2];const pre={O2:+(20.6+R()*0.3).toFixed(1),CO:+(R()*3).toFixed(1),H2S:+(R()*0.6).toFixed(1),LEL:+(R()*1.5).toFixed(1)};
+    const mx={O2:al&&sp.risk.includes('O2')&&p[0]==='trans'?18.6:+(20.2+R()*0.5).toFixed(1),CO:al&&sp.risk[0]==='CO'?+(22+R()*14).toFixed(1):+(R()*9).toFixed(1),H2S:al&&sp.risk.includes('H2S')?+(6+R()*6).toFixed(1):+(R()*2).toFixed(1),LEL:al&&p[1]==='paint'?+(7+R()*5).toFixed(1):+(R()*3).toFixed(1)};
+    const exceeded=mx.CO>=30||mx.H2S>=10||mx.LEL>=10||mx.O2<18;
+    list.push({id:'EX'+(1000+i),example:true,created:d.toISOString(),end:new Date(+d+(2+R()*3)*3600000).toISOString(),site:['○○발전본부 1호기','○○발전본부 2호기','△△변전소','□□복합화력'][i%4],spaceId:sp.id,spaceName:sp.name,workId:wk.id,workName:wk.name,crew:2+(i%3),measurer:'측정자 '+['이','박','최','정'][i%4]+'○○',supervisor:'감시인 '+['김','윤','장','한'][i%4]+'○○',risk:{score:Math.round(sp.base+wk.add+R()*12),grade:''},pre,preOk:true,mx,adequate:!exceeded,alarms:al?1+Math.floor(R()*3):0,evac:al&&R()>.4,lead:al?{gas:sp.risk[0],sec:Math.round(140+R()*200)}:null,events:[],stats:null,series:null});
+  });
+  list.forEach(r=>{r.risk.grade=gradeOf(r.risk.score).t;r.retain=retainDate(r.created)});
+  return list;
+}
+function retainDate(iso){const d=new Date(iso);d.setFullYear(d.getFullYear()+3);return d.toISOString()}
+
+/* ---------------- 위험평가 ---------------- */
+function gradeOf(s){if(s>=70)return{t:'매우 높음',l:3,c:'#dc2626'};if(s>=50)return{t:'높음',l:2,c:'#ea580c'};if(s>=30)return{t:'보통',l:1,c:'#d97706'};return{t:'낮음',l:0,c:'#16a34a'}}
+function readPermit(){return{site:$('#p-site').value.trim()||'미입력 사업소',space:$('#p-space').value,work:$('#p-work').value,vol:Math.max(5,+$('#p-vol').value||80),flow:Math.max(0,+$('#p-flow').value||0),open:Math.max(1,+$('#p-open').value||1),crew:Math.min(6,Math.max(1,Math.round(+$('#p-crew').value||1))),dur:Math.max(.5,+$('#p-dur').value||1),shut:Math.max(0,+$('#p-shut').value||0),purge:$('#p-purge').value==='1',meas:$('#p-meas').value.trim()||'측정자',sup:$('#p-sup').value.trim()||'감시인'}}
+function calcRisk(p){
+  const sp=SP[p.space],wk=WK[p.work],F=[];
+  F.push({n:'공간 고유 위험',pts:sp.base,note:sp.desc});
+  F.push({n:'작업 내용',pts:wk.add,note:wk.add?wk.name+' ― '+(wk.fire?'화기 사용, 유해가스 발생':'유해가스·증기 발생'):'가스 발생원 없음'});
+  const ach=p.flow>0?p.flow*60/p.vol:0;let v=0,vn='';
+  if(p.flow<=0){v=20;vn='송풍기 없음 ― 자연환기에만 의존'}else if(ach<5){v=15;vn='시간당 환기횟수 '+ach.toFixed(1)+'회 ― 매우 부족'}else if(ach<10){v=8;vn='시간당 환기횟수 '+ach.toFixed(1)+'회 ― 부족'}else if(ach<20){v=3;vn='시간당 환기횟수 '+ach.toFixed(1)+'회 ― 보통'}else vn='시간당 환기횟수 '+ach.toFixed(1)+'회 ― 양호';
+  F.push({n:'환기 조건',pts:v,note:vn});
+  const sh=p.shut<12?8:p.shut<48?4:0;F.push({n:'정지 후 경과시간',pts:sh,note:p.shut+'시간 경과 ― '+(sh?'잔류가스 가능성':'잔류가스 가능성 낮음')});
+  if(p.purge)F.push({n:'불활성가스 사용',pts:15,note:'질소 퍼지·봉입 이력 ― 산소결핍 위험'});
+  F.push({n:'출입구 수',pts:p.open<=1?5:0,note:p.open<=1?'출입구 1개 ― 환기·대피 경로 제한':'출입구 '+p.open+'개'});
+  const wl=(p.dur>4?5:0)+(p.crew>3?3:0);F.push({n:'작업 규모',pts:wl,note:p.crew+'명 · '+p.dur+'시간'});
+  const hist=loadRecords().filter(r=>r.spaceId===p.space);const hal=hist.filter(r=>r.alarms>0).length;
+  const hp=hist.length?Math.min(15,Math.round(hal/hist.length*12+Math.min(hal,3)*1.5)):0;
+  F.push({n:'과거 이력 학습',pts:hp,note:hist.length?'같은 유형 공간 기록 '+hist.length+'건 중 경보 '+hal+'건':'같은 유형 기록 없음'});
+  const gasesFocus=[...new Set(['O2',...sp.risk,...Object.keys(wk.src).filter(k=>G[k])])];
+  if(wk.fire&&gasesFocus.includes('LEL'))F.push({n:'화재·폭발 복합위험',pts:10,note:'화기작업 + 가연성가스 위험 공간'});
+  const score=Math.min(100,F.reduce((a,b)=>a+b.pts,0)),gr=gradeOf(score);
+  const purge=p.flow>0?Math.ceil(3*p.vol/p.flow*Math.log(10)):null;
+  const pts=['상부·중간·하부 3개 지점 이상 측정(작업 전·재입장 시)'];
+  if(gasesFocus.includes('H2S'))pts.push('황화수소는 공기보다 무거워 바닥·하부를 중점 측정');
+  if(gasesFocus.includes('LEL'))pts.push('가연성 증기는 종류에 따라 상부(메탄)·하부(유증기·용제)에 쌓이므로 상·하부 모두 확인');
+  if(gasesFocus.includes('CO'))pts.push('일산화탄소는 공기와 무게가 비슷해 작업자 호흡위치 중심으로 연속측정');
+  if(p.purge||sp.risk[0]==='O2')pts.push('질소 등 불활성가스가 머무는 배관 연결부·하부의 산소농도 확인');
+  const ppe=['복합가스측정기(O₂·CO·H₂S·LEL) 작업자 전원 개인 지급, 연속측정'];
+  ppe.push(gr.l>=2?'송기마스크 또는 공기호흡기 착용':'비상용 송기마스크·공기호흡기 출입구 비치');
+  if(wk.fire)ppe.push('화기작업 허가 별도 발급, 방염복·보안면, 소화기 비치');
+  if(gasesFocus.includes('LEL'))ppe.push('방폭형 조명·공구 사용, 정전기 방지 조치');
+  ppe.push('안전대·구명밧줄, 출입구 구조용 삼각대(윈치) 설치');
+  const watch=[gr.l>=3?'감시인 2명 이상 + 관리감독자 입회':'감시인 1명 이상 출입구 상시 배치, 작업자와 상시 연락','이상 발생 시 감시인이 즉시 119에 신고하고 안내에 따라 조치(구조자 단독 진입 금지)'];
+  return{score,grade:gr,factors:F,gasesFocus,purge,ach,pts,ppe,watch};
+}
+const CHECKS=[
+ ['edu','작업자가 해당 밀폐공간의 위험성과 안전수칙을 알고 있는지 확인하고, 필요 시 교육을 실시했다',1],
+ ['equip','산소·유해가스 측정자에게 측정장비를 지급했다',1],
+ ['measure','작업 전 산소·유해가스 농도를 측정해 적정공기임을 확인했다',0],
+ ['vent','권고 시간 이상 사전 환기를 실시했고, 작업 중에도 환기를 유지한다',0],
+ ['watch','감시인을 배치하고 작업자와 상시 연락할 수단을 확보했다',0],
+ ['call','감시인이 이상 발생 시 119 신고 절차를 숙지했다',1],
+ ['ppe','송기마스크·구조장비를 비치했다',0],
+];
+function renderPermit(){
+  const p=readPermit(),r=calcRisk(p);
+  $('#r-score').textContent=r.score;
+  $('#r-ring').style.background=`conic-gradient(${r.grade.c} ${r.score*3.6}deg,#e2e8f0 0)`;
+  const ge=$('#r-grade');ge.textContent='위험등급 : '+r.grade.t;ge.className='lvl lvl'+r.grade.l;
+  $('#r-sum').innerHTML=`<b>${esc(SP[p.space].name)}</b> · ${esc(WK[p.work].name)}<br><span class="muted">중점 감시 가스 : ${r.gasesFocus.map(g=>G[g].sym).join(', ')}</span>`;
+  const mx=Math.max(20,...r.factors.map(f=>f.pts));
+  $('#r-fac').innerHTML=r.factors.map(f=>`<div class="fac"><span>${esc(f.n)}</span><div class="bar"><i style="width:${f.pts/mx*100}%"></i></div><b style="text-align:right">+${f.pts}</b><div class="note">${esc(f.note)}</div></div>`).join('');
+  $('#r-reco').innerHTML=`<h3>AI 권고사항</h3>
+   <h4>🌀 사전 환기</h4><ul><li>${r.purge?`최소 <b>${r.purge}분</b> 이상 사전 환기 <span class="muted">(혼합계수 3, 초기 농도의 1/10까지 희석 기준 · 체적 ${p.vol}m³ ÷ 풍량 ${p.flow}m³/분)</span>`:'<b style="color:#dc2626">송풍기를 반드시 설치한 뒤 작업</b>'}</li></ul>
+   <h4>📍 측정 위치</h4><ul>${r.pts.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
+   <h4>🦺 보호구·장비</h4><ul>${r.ppe.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
+   <h4>👀 감시·비상대응</h4><ul>${r.watch.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
+  return{p,r};
+}
+function buildChecks(){$('#chk').innerHTML=CHECKS.map(c=>`<label><input type="checkbox" data-c="${c[0]}"><span>${esc(c[1])} ${c[2]?'<span class="tag new">개정</span>':''}</span></label>`).join('');
+  $$('#chk input').forEach(i=>i.onchange=updIssue)}
+function updIssue(){const n=$$('#chk input:checked').length,b=$('#btn-issue');b.disabled=n<CHECKS.length;b.textContent=n<CHECKS.length?`필수 확인 ${n}/${CHECKS.length} ― 모두 확인하면 작업허가가 발급됩니다`:'✅ 작업허가 발급 및 실시간 관제 시작'}
+function initPermit(){
+  $('#p-space').innerHTML=SPACES.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('');
+  $('#p-work').innerHTML=WORKS.map(w=>`<option value="${w.id}" ${w.id==='weld'?'selected':''}>${esc(w.name)}</option>`).join('');
+  $$('#v-permit input,#v-permit select').forEach(e=>{if(!e.closest('#chk'))e.addEventListener('input',renderPermit)});
+  buildChecks();updIssue();renderPermit();
+  $('#btn-issue').onclick=()=>{const {p,r}=renderPermit();startSession(p,r);$$('#chk input').forEach(i=>i.checked=false);updIssue();go('monitor')};
+}
+
+/* ---------------- 세션·시뮬레이션 ---------------- */
+function startSession(p,r,opt={}){
+  stopLoop();
+  const sp=SP[p.space],wk=WK[p.work];
+  const zones=['중','하','상','하','중','상'];
+  const ch=[];
+  for(let i=0;i<p.crew;i++)ch.push({id:i,name:'작업자 '+(i+1),zone:zones[i],role:i===0?wk.role:'보조 작업자',worker:true,inside:true,motion:1,down:false,still:0,stage:0,near:i===0,ser:{t:[],O2:[],CO:[],H2S:[],LEL:[]},pred:{},level:0,lvReason:'',lvGas:null,mv:[]});
+  ch.push({id:'F',name:'고정센서',zone:'중',role:'내부 중앙 고정형',worker:false,inside:true,motion:null,ser:{t:[],O2:[],CO:[],H2S:[],LEL:[]},pred:{},level:0,mv:[]});
+  const Q=p.flow/60;
+  const C={CO:0,H2S:0,LEL:0,O2:sp.o2start||20.9};
+  ['CO','H2S','LEL'].forEach(g=>C[g]=(sp.emit[g]||0)/Math.max(Q+0.02,0.03));
+  S.session={id:'R'+Date.now(),p,r,sp,wk,startWall:Date.now(),t:0,acc:0,lastSample:-99,ch,events:[],ended:false,
+    sim:{C,fanOn:p.flow>0,Q,Qn:0.02,working:false,n2:false,pulse:0},
+    first:{pred:null,predGas:null,exc:null,excGas:null,evac:null},alarmCount:0,evac:false,rescue:null,maxLevel:0};
+  S.sel=0;S.gas=r.gasesFocus.find(g=>g!=='O2')||'O2';
+  addEvent(9,`작업허가 발급 ― ${sp.name} · ${wk.name} · 위험등급 ${r.grade.t}(${r.score}점) · ${p.crew}명 입장`);
+  if(!opt.quiet)speak(`작업허가가 발급되었습니다. 위험등급 ${r.grade.t}. 연속측정을 시작합니다.`);
+  S.playing=true;$('#b-play').textContent='⏸ 일시정지';
+  buildGasTabs();startLoop();renderMonitor();
+}
+function addEvent(lvl,txt){const s=S.session;if(!s)return;s.events.push({t:s.t,lvl,txt});renderLog()}
+let loopId=null,lastReal=0;
+function startLoop(){stopLoop();lastReal=performance.now();loopId=setInterval(tick,250)}
+function stopLoop(){if(loopId)clearInterval(loopId);loopId=null}
+function tick(){
+  const now=performance.now(),dtReal=(now-lastReal)/1000;lastReal=now;
+  const s=S.session;if(!s||s.ended)return;
+  if(S.playing&&now>=S.holdUntil){
+    s.acc+=Math.min(dtReal,1)*S.speed;
+    while(s.acc>=1){s.acc-=1;step(1);if(s.t-s.lastSample>=2){s.lastSample=s.t;sample()}if(s.ended)break}
+  }
+  if(S.view==='monitor')renderMonitor();
+}
+function step(dt){
+  const s=S.session,m=s.sim,V=s.p.vol,sp=s.sp,wk=s.wk;
+  s.t+=dt;
+  const Qe=(m.fanOn?m.Q:0)+m.Qn;
+  ['CO','H2S','LEL'].forEach(g=>{let Gs=(sp.emit[g]||0)+(m.working?(wk.src[g]||0):0);if(g==='H2S')Gs+=m.pulse;m.C[g]+=dt*(Gs/V-Qe/V*m.C[g]);if(m.C[g]<0)m.C[g]=0});
+  m.pulse*=Math.exp(-dt/70);
+  const sink=(m.n2?0.06:0)+(m.working?(wk.src.n2||0):0);
+  m.C.O2+=dt*(-sink/V*m.C.O2+Qe/V*(20.9-m.C.O2));
+  s.ch.forEach(c=>{if(!c.worker)return;
+    if(c.inside&&!c.down){c.motion=Math.max(0.15,Math.min(1,c.motion+gauss()*0.15));}
+    else if(c.down)c.motion=0.02+Math.abs(gauss())*0.01;
+    else c.motion=0.8;
+    if(c.inside&&!c.down){const r=readingOf(c,false);if(r.O2<15||r.H2S>50||r.CO>300){c.toxic=(c.toxic||0)+dt;if(c.toxic>20){c.down=true;addEvent(3,`${c.name} 고농도 노출 후 쓰러짐(가상)`)}}}
+  });
+}
+function readingOf(c,noise=true){
+  const s=S.session,C=s.sim.C,o={};
+  if(!c.inside){GASES.forEach(g=>o[g.k]=g.k==='O2'?20.9+(noise?gauss()*0.02:0):Math.max(0,noise?Math.abs(gauss())*g.noise*0.3:0));return o}
+  const z=ZF[c.zone];
+  GASES.forEach(g=>{let v;if(g.k==='O2')v=20.9-(20.9-C.O2)*z.O2;else v=C[g.k]*z[g.k]*(g.k==='CO'&&c.near&&s.sim.working&&s.wk.id==='weld'?1.3:1);
+    if(noise)v+=gauss()*g.noise;o[g.k]=g.k==='O2'?v:Math.max(0,v)});
+  return o;
+}
+function sample(){
+  const s=S.session;let worst=0;
+  s.ch.forEach(c=>{
+    const r=readingOf(c);c.ser.t.push(s.t);GASES.forEach(g=>c.ser[g.k].push(+r[g.k].toFixed(3)));
+    if(c.worker){c.mv.push(c.motion)}
+    // 예측
+    let best=null;
+    GASES.forEach(g=>{const tr=trend(c.ser.t,c.ser[g.k],s.t,120,45);c.pred[g.k]=tr;
+      if(!tr)return;const ttt=timeToLimit(g,tr);tr.ttt=ttt;
+      const cur=tr.level;let lv=0,why='';
+      const st=gasState(g.k,cur);
+      if(st===3){lv=3;why=`${g.name} ${fv(g.k,cur)}${g.unit} ― 기준 ${g.type==='low'?'미달':'초과'}`}
+      else if(ttt<=300){lv=2;why=`${g.name} 약 ${fmtDur(ttt)} 뒤 기준(${g.limit}${g.unit}) ${g.type==='low'?'미달':'초과'} 예상`}
+      else if(ttt<=600||st===1){lv=1;why=ttt<=600?`${g.name} 약 ${fmtDur(ttt)} 뒤 기준 도달 추세`:`${g.name} ${fv(g.k,cur)}${g.unit} ― 주의값 도달`}
+      if(!best||lv>best.lv||(lv===best.lv&&ttt<best.ttt))best={lv,why,g:g.k,ttt};
+    });
+    // 실제 초과(최근 2개 측정값)
+    GASES.forEach(g=>{const a=c.ser[g.k],n=a.length;if(n>=2&&gasState(g.k,a[n-1])===3&&gasState(g.k,a[n-2])===3&&!s.first.exc){s.first.exc=s.t;s.first.excGas=g.k;addEvent(3,`[실측] ${c.name} ${g.name} ${fv(g.k,a[n-1])}${g.unit} ― 기준 ${g.type==='low'?'미달':'초과'} 확인`)}});
+    let lv=best?best.lv:0;
+    if(!c.inside)lv=0;
+    const prev=c.level;c.level=lv;c.lvReason=best&&lv?best.why:'';c.lvGas=best?best.g:null;
+    if(c.inside&&lv>prev&&lv>=1&&(lv>=2||s.t-(c.lastL1||-999)>90)){if(lv===1)c.lastL1=s.t;
+      addEvent(lv,`${c.name}: ${c.lvReason}`);
+      if(lv>=2&&!s.first.pred){s.first.pred=s.t;s.first.predGas=best.g}
+      if(lv>=2&&c.worker&&!s._spoke){s._spoke=s.t;beep(lv);speak(lv>=3?`즉시 대피하십시오. ${c.lvReason}.`:`대피를 권고합니다. ${c.lvReason}.`)}
+      else if(lv===1)beep(1);
+    }
+    if(s._spoke&&s.t-s._spoke>40)s._spoke=0;
+    // 쓰러짐 감지
+    if(c.worker&&c.inside){
+      if(c.motion<0.1)c.still+=2;else{if(c.stage>0&&c.stage<2)addEvent(0,`${c.name} 움직임 회복 ― 쓰러짐 경보 해제`);c.still=0;c.stage=0}
+      if(c.still>=30&&c.stage===0){c.stage=1;addEvent(2,`${c.name} 30초간 움직임 없음 ― 단말 진동으로 응답 요청`);beep(2);speak(`${c.name}, 응답하십시오.`)}
+      if(c.still>=50&&c.stage===1){c.stage=2;addEvent(3,`${c.name} 응답 없음 ― 쓰러짐 판정, 감시인 119 신고 안내`);beep(3);speak(`${c.name} 쓰러짐 판정. 감시인은 즉시 119에 신고하십시오. 보호구 없이 진입하지 마십시오.`);openRescue(c)}
+      c.gasLevel=c.level;if(c.stage>=1)c.level=Math.max(c.level,c.stage>=2?3:2);
+    }
+    if(c.inside&&c.worker)worst=Math.max(worst,c.level);
+  });
+  if(worst>=2&&(s.level||0)<2)s.alarmCount++;
+  // 가스별 경보 에피소드: 대피 권고가 60초 이상 끊기면 새 에피소드로 봄
+  const pb=s.first.predBy=s.first.predBy||{},la=s._lastAct=s._lastAct||{};
+  GASES.forEach(g=>{const act=s.ch.some(c=>c.worker&&c.inside&&c.level>=2&&c.lvGas===g.k&&c.stage<1);
+    if(act){if(pb[g.k]==null)pb[g.k]=s.t;la[g.k]=s.t}else if(pb[g.k]!=null&&s.t-la[g.k]>60&&!s.evac&&s.first.exc==null)pb[g.k]=null});
+  if(s.first.exc!=null&&s.first.excPred===undefined)s.first.excPred=pb[s.first.excGas]??null;
+  s.maxLevel=Math.max(s.maxLevel,worst);s.level=worst;
+  demoTick();
+}
+function trend(ts,vs,now,win,half){
+  let sw=0,sx=0,sy=0,sxx=0,sxy=0,n=0;const idx=[];
+  for(let i=ts.length-1;i>=0&&ts[i]>=now-win;i--){const w=Math.pow(0.5,(now-ts[i])/half),x=ts[i]-now,y=vs[i];sw+=w;sx+=w*x;sy+=w*y;sxx+=w*x*x;sxy+=w*x*y;n++;idx.push(i)}
+  if(n<8||now-ts[idx[idx.length-1]]<Math.min(60,win*0.5))return null;
+  const den=sw*sxx-sx*sx;if(Math.abs(den)<1e-9)return null;
+  const slope=(sw*sxy-sx*sy)/den,level=(sy-slope*sx)/sw;
+  let ss=0;idx.forEach(i=>{const w=Math.pow(0.5,(now-ts[i])/half),x=ts[i]-now,e=vs[i]-(level+slope*x);ss+=w*e*e});
+  const sd=Math.sqrt(ss/sw),xb=sx/sw;let sxv=0;idx.forEach(i=>{const w=Math.pow(0.5,(now-ts[i])/half),x=ts[i]-now;sxv+=w*(x-xb)*(x-xb)});
+  const se=sd/Math.sqrt(Math.max(sxv,1e-9));
+  // 포화 판별: 최근 구간 기울기가 이전 구간보다 줄면 1차 희석(환기) 곡선으로 보고 시정수 추정
+  let tau=null;const sh=win/2;
+  const s1=olsSlope(ts,vs,now-sh,now),s0=olsSlope(ts,vs,now-win,now-sh);
+  if(s1!=null&&s0!=null&&s0!==0){const r=s1/s0;if(r>0.03&&r<0.85)tau=Math.min(3000,Math.max(30,sh/Math.log(1/r)))}
+  return{level,slope,sd,se,now,tau};
+}
+function olsSlope(ts,vs,a,b){let n=0,sx=0,sy=0,sxx=0,sxy=0;for(let i=ts.length-1;i>=0&&ts[i]>=a;i--){if(ts[i]>b)continue;const x=ts[i]-a,y=vs[i];n++;sx+=x;sy+=y;sxx+=x*x;sxy+=x*y}if(n<6)return null;const d=n*sxx-sx*sx;return d?(n*sxy-sx*sy)/d:null}
+function fcast(tr,x){return tr.tau?tr.level+tr.slope*tr.tau*(1-Math.exp(-x/tr.tau)):tr.level+tr.slope*x}
+function timeToLimit(g,tr){
+  const {level,slope,se,tau}=tr;
+  const reach=d=>{if(!tau)return d/Math.abs(slope);const cap=Math.abs(slope)*tau;return d>=cap?Infinity:-tau*Math.log(1-d/cap)};
+  if(g.type==='low'){if(level<=g.limit)return 0;if(slope<-Math.max(g.minSlope,2*se))return reach(level-g.limit);return Infinity}
+  if(level>=g.limit)return 0;if(slope>Math.max(g.minSlope,2*se))return reach(g.limit-level);return Infinity;
+}
+/* 대피하지 않고 작업을 계속했다면: 대피 시점 상태로 물질수지를 이어 계산 */
+function counterfactual(s){
+  const m=s.sim,V=s.p.vol,C={...m.C},wasWorking=s._wasWorking,sp=s.sp,wk=s.wk;
+  const zmax={};GASES.forEach(g=>{zmax[g.k]=Math.max(...s.ch.filter(c=>c.worker).map(c=>g.k==='O2'?ZF[c.zone].O2:ZF[c.zone][g.k]*(g.k==='CO'&&c.near&&wk.id==='weld'&&wasWorking?1.3:1)))});
+  let pulse=m.pulse;let found=null;const ser={t:[s.t]};GASES.forEach(g=>ser[g.k]=[g.k==='O2'?20.9-(20.9-C.O2)*zmax.O2:C[g.k]*zmax[g.k]]);s.cfSer=ser;
+  for(let x=1;x<=3600;x++){const Qe=(m.fanOn?m.Q:0)+m.Qn;
+    ['CO','H2S','LEL'].forEach(g=>{let Gs=(sp.emit[g]||0)+(wasWorking?(wk.src[g]||0):0);if(g==='H2S')Gs+=pulse;C[g]+=Gs/V-Qe/V*C[g]});pulse*=Math.exp(-1/70);
+    const sink=(m.n2?0.06:0)+(wasWorking?(wk.src.n2||0):0);C.O2+=-sink/V*C.O2+Qe/V*(20.9-C.O2);
+    const vv={};for(const g of GASES)vv[g.k]=g.k==='O2'?20.9-(20.9-C.O2)*zmax.O2:C[g.k]*zmax[g.k];
+    if(x%5===0){ser.t.push(s.t+x);GASES.forEach(g=>ser[g.k].push(vv[g.k]))}
+    if(!found){for(const g of GASES)if(gasState(g.k,vv[g.k])===3){found={t:s.t+x,gas:g.k};break}}
+    if(found&&s.t+x>=found.t+90)return found}
+  return found;
+}
+
+function predFor(s,X){if(!X)return null;if(!X.cf&&s.first.excPred!==undefined)return s.first.excPred;const pb=s.first.predBy||{};return pb[X.gas]!=null?pb[X.gas]:null}
+function excOf(s){if(s.first.exc!=null)return{t:s.first.exc,gas:s.first.excGas,cf:false};if(s.cf)return{t:s.cf.t,gas:s.cf.gas,cf:true};return null}
+/* ---------------- 현장 조작 ---------------- */
+function scWork(force){const s=S.session;if(!s)return;const m=s.sim;m.working=force!=null?force:!m.working;addEvent(9,m.working?`${s.wk.name} 시작`:`${s.wk.name} 중지`)}
+function scFan(force){const s=S.session;if(!s)return;const m=s.sim;if(s.p.flow<=0){toast('작업허가에 송풍기가 없습니다');return}m.fanOn=force!=null?force:!m.fanOn;addEvent(m.fanOn?9:1,m.fanOn?'송풍기 가동':'송풍기 정지 감지(송풍기 상태 센서)')}
+function scSludge(){const s=S.session;if(!s)return;s.sim.pulse+=14;addEvent(9,'슬러지 교반 ― 퇴적물 속 황화수소 방출')}
+function scN2(){const s=S.session;if(!s)return;s.sim.n2=!s.sim.n2;addEvent(9,s.sim.n2?'질소 유입 발생(밸브 누설 가정)':'질소 유입 차단')}
+function scDown(idx){const s=S.session;if(!s)return;const c=s.ch[idx!=null?idx:S.sel];if(!c||!c.worker){toast('작업자 카드를 먼저 선택하세요');return}if(!c.inside){toast('대피한 작업자입니다');return}c.down=true;addEvent(9,`[재현] ${c.name} 쓰러짐(가상) ― 움직임 센서 신호 정지`)}
+function scEvac(){const s=S.session;if(!s)return;if(s.evac){toast('이미 대피했습니다');return}s.evac=true;s.first.evac=s.t;s._wasWorking=s.sim.working;
+  if(s.first.exc==null&&!s.cf){s.cf=counterfactual(s);if(s.cf)addEvent(9,`[가상 계산] 대피하지 않고 작업을 계속했다면 ${fmtMS(s.cf.t)}에 ${G[s.cf.gas].name} 기준 초과 예상`)}s.ch.forEach(c=>{if(c.worker&&!c.down)c.inside=false});s.sim.working=false;
+  const left=s.ch.filter(c=>c.worker&&c.inside).length;addEvent(2,`감시인 대피 지시 ― 작업 중지, ${left?'구조 대기 '+left+'명 외 ':''}작업자 대피 완료`);speak('대피 지시. 작업을 중지하고 즉시 밖으로 나오십시오.')}
+function scReenter(){const s=S.session;if(!s)return;const f=s.ch.find(c=>!c.worker);const n=f.ser.t.length;if(n<5)return;
+  const bad=GASES.filter(g=>{const a=f.ser[g.k].slice(-15);return a.some(v=>gasState(g.k,v)>=1)});
+  if(bad.length){toast('재입장 불가: '+bad.map(g=>g.name).join(', ')+' 농도가 아직 주의값 이상입니다');addEvent(1,'재입장 요청 ― 적정공기 미확인으로 보류('+bad.map(g=>g.name).join(', ')+')');return}
+  s.ch.forEach(c=>{if(c.worker){c.inside=true;c.down=false;c.still=0;c.stage=0;c.toxic=0}});s.evac=false;addEvent(0,'고정센서 최근 30초 적정공기 확인 ― 작업자 재입장');}
+function bindMonitor(){
+  $('#sc-work').onclick=()=>scWork();$('#sc-fan').onclick=()=>scFan();$('#sc-sludge').onclick=scSludge;$('#sc-n2').onclick=scN2;$('#sc-down').onclick=()=>scDown();
+  $('#sc-evac').onclick=scEvac;$('#sc-reenter').onclick=scReenter;$('#sc-end').onclick=()=>endSession();
+  $('#b-play').onclick=()=>{S.playing=!S.playing;$('#b-play').textContent=S.playing?'⏸ 일시정지':'▶ 재생'};
+  $('#b-speed').onchange=e=>S.speed=+e.target.value;
+  $('#b-voice').onclick=()=>{S.voice=!S.voice;$('#b-voice').textContent=S.voice?'🔊 음성 켜짐':'🔇 음성 꺼짐';if(!S.voice&&'speechSynthesis' in window)speechSynthesis.cancel()};
+}
+
+/* ---------------- 관제 화면 ---------------- */
+function buildGasTabs(){$('#gtabs').innerHTML=GASES.map(g=>`<button data-g="${g.k}" class="${g.k===S.gas?'on':''}">${g.sym} ${g.name}</button>`).join('');$$('#gtabs button').forEach(b=>b.onclick=()=>{S.gas=b.dataset.g;buildGasTabs();renderMonitor()})}
+function renderMonitor(){
+  const s=S.session;
+  $('#mon-empty').style.display=s?'none':'block';$('#mon-body').style.display=s?'block':'none';if(!s)return;
+  const inside=s.ch.filter(c=>c.worker&&c.inside).length,lv=s.ended?-1:(s.level||0);
+  const ban=$('#banner');ban.className='banner '+(lv<0?'lx':'l'+lv);
+  const wc=s.ch.filter(c=>c.worker&&c.inside&&c.level===lv&&lv>0).sort((a,b)=>b.level-a.level)[0];
+  $('#ban-big').textContent=s.ended?'작업 종료':lv===0?(inside?'정상 작업 중 ― 적정공기 유지':'작업자 전원 대피 상태'):lv===1?'주의 ― 위험 추세 감지':lv===2?'대피 권고 ― 기준 초과 전 대피하십시오':'즉시 대피 ― 위험 상황';
+  $('#ban-sub').textContent=s.ended?'측정기록이 저장되었습니다':wc?wc.name+' · '+(wc.stage>=1?(wc.stage>=2?'쓰러짐 판정 ― 119 신고':'움직임 없음 ― 응답 요청 중'):wc.lvReason):(s.evac?'내부 고정센서는 계속 측정 중':'모든 측정값이 기준 이내');
+  $('#ban-act').innerHTML=(lv>=2&&!s.evac)?'<button class="btn" style="background:#fff;color:#c2410c;border:0" onclick="scEvac()">📢 대피 지시</button>':'';
+  $('#s-title').textContent=s.sp.name+' · '+s.wk.name;$('#s-elapsed').textContent=fmtMS(s.t);
+  $('#s-fan').textContent=s.p.flow<=0?'없음':s.sim.fanOn?'가동':'정지';$('#s-fan').style.color=s.sim.fanOn?'':'#dc2626';
+  $('#s-work').textContent=s.sim.working?'작업 중':'대기';$('#s-in').textContent=inside+' / '+s.p.crew+'명';
+  $('#sc-work').textContent=s.sim.working?'🔧 작업 중지':'🔧 작업 시작';$('#sc-fan').textContent=s.sim.fanOn?'🌀 송풍기 정지':'🌀 송풍기 재가동';$('#sc-n2').textContent=s.sim.n2?'🧪 질소 유입 차단':'🧪 질소 유입(밸브 누설)';
+  // worker list
+  $('#wlist').innerHTML=s.ch.map((c,i)=>{const n=c.ser.t.length;const last={};GASES.forEach(g=>last[g.k]=n?c.ser[g.k][n-1]:null);
+    const lvl=c.inside?c.level:-1;
+    const pr=c.inside&&c.lvReason?`<div class="pred" style="color:${['#16a34a','#d97706','#ea580c','#dc2626'][c.level]}">${esc(c.stage>=1?(c.stage>=2?'⛔ 쓰러짐 판정 ― 119 신고':'⚠ 움직임 없음 ― 응답 요청'):'🤖 '+c.lvReason)}</div>`:'';
+    return `<div class="wcard ${i===S.sel?'sel':''} ${c.inside?'':'out'}" onclick="S.sel=${i};renderMonitor()">
+     <div class="hd"><div><div class="nm">${c.worker?'👷':'📟'} ${esc(c.name)}</div><div class="meta">${esc(c.role)} · ${c.inside?(c.worker?c.zone+'부 작업':'내부 중앙'):'외부(대피)'}</div></div>
+     <span class="lvl ${lvl<0?'lvlx':'lvl'+lvl}">${lvl<0?'대피':(c.stage>=2?'쓰러짐':LVTXT[lvl])}</span></div>
+     <div class="gv">${GASES.map(g=>{const st=c.inside?gasState(g.k,last[g.k]):0;return`<div class="${st?'s'+st:''}"><small>${g.sym}</small><b>${fv(g.k,last[g.k])}</b></div>`}).join('')}</div>
+     ${c.worker?`<div style="margin-top:6px;display:flex;justify-content:space-between"><span class="motion ${c.motion<0.1?'dn':''}"><i></i>${c.motion<0.1?'움직임 없음 '+c.still+'초':'움직임 정상'}</span>${c.stage===1?`<button class="btn sm" onclick="event.stopPropagation();ackWorker(${i})">작업자 응답(오경보)</button>`:''}</div>`:''}${pr}</div>`}).join('');
+  // chart
+  const c=s.ch[S.sel]||s.ch[0],g=G[S.gas];
+  $('#ch-title').textContent=`${c.name} · ${g.name}(${g.sym}) 추이와 AI 예측`;
+  drawMain(s,c,g);
+  // AI panel
+  $('#ai-title').textContent='AI 분석 · '+c.name;
+  $('#ai-tbl').innerHTML='<tr><th>가스</th><th>현재</th><th>추세/분</th><th>10분 뒤</th><th>기준 도달</th></tr>'+GASES.map(x=>{const tr=c.pred[x.k];if(!tr)return`<tr><td>${x.sym}</td><td colspan=4 class="muted">자료 수집 중</td></tr>`;
+    const f10=fcast(tr,600),tt=tr.ttt;const st=gasState(x.k,tr.level);
+    return`<tr><td><b>${x.sym}</b></td><td style="color:${['','#d97706','','#dc2626'][st]}">${fv(x.k,tr.level)}</td><td>${tr.slope*60>=0?'+':''}${(tr.slope*60).toFixed(x.k==='O2'?2:1)}</td><td>${fv(x.k,x.type==='low'?f10:Math.max(0,f10))}</td><td style="font-weight:700;color:${tt===0?'#dc2626':tt<=300?'#ea580c':tt<=600?'#d97706':'#16a34a'}">${!c.inside?'-':tt===0?'초과':isFinite(tt)?fmtDur(tt):'안정'}</td></tr>`}).join('');
+  $('#ai-cause').innerHTML=causeHTML(s,c);
+  // wearable
+  const n=c.ser.t.length,lvW=c.inside?c.level:0;
+  $('#wear').innerHTML=`<div class="t"><span>${esc(c.name)} 단말</span><span>🔋 ${c.worker?'87%':'상시전원'} · 📶</span></div>
+   <div class="vals">${GASES.map(x=>`<div><small>${x.sym} (${x.unit})</small><b style="color:${['#e2e8f0','#fbbf24','#fb923c','#f87171'][c.inside?gasState(x.k,n?c.ser[x.k][n-1]:null):0]}">${fv(x.k,n?c.ser[x.k][n-1]:null)}</b></div>`).join('')}</div>
+   <div class="msg" style="background:${['#14532d','#78350f','#7c2d12','#7f1d1d'][lvW]}">${!c.inside?'외부 대기 중':lvW===0?'정상':lvW===1?'주의 ― 진동 1회':lvW===2?'대피 권고 ― 진동·음성':'즉시 대피 ― 연속 진동'}</div>`;
+  // KPI
+  const F=s.first;
+  $('#k-pred').textContent=F.pred!=null?fmtMS(F.pred)+' ('+G[F.predGas].sym+')':'-';
+  const X=excOf(s);
+  $('#k-exc-l').textContent=X&&X.cf?'기준 초과 (계속 작업 시 가상 계산)':'실제 기준 초과';
+  $('#k-exc').textContent=X?fmtMS(X.t)+' ('+G[X.gas].sym+')':'-';
+  const PX=predFor(s,X);$('#k-lead').textContent=PX!=null&&X&&X.t>=PX?fmtDur(X.t-PX):'-';
+  $('#k-safe').textContent=F.evac!=null?(F.exc==null||F.evac<F.exc?'초과 전 ✅':'초과 후 ⚠'):'-';
+}
+function ackWorker(i){const c=S.session.ch[i];c.down=false;c.still=0;c.stage=0;c.motion=0.8;addEvent(0,`${c.name} 단말 응답 ― 오경보 처리`)}
+function causeHTML(s,c){
+  const m=s.sim,ups=GASES.filter(g=>{const tr=c.pred[g.k];return tr&&(g.type==='low'?tr.slope<-g.minSlope:tr.slope>g.minSlope)}).map(g=>g.k);
+  const C=[],A=[];
+  if(c.worker&&c.stage>=1){C.push('움직임 센서 정지 ― 쓰러짐·의식 저하 의심'+((c.gasLevel||0)>=1?' (유해가스 위험 추세와 동반 ― 중독 가능성)':''));A.push('감시인 즉시 119 신고, 안내에 따라 조치','구조자는 송기마스크·공기호흡기 착용 후에만 진입','송풍기 최대 가동, 다른 작업자 대피')}
+  if(!m.fanOn&&s.p.flow>0&&ups.length){C.push('송풍기 정지에 따른 환기 중단 ― '+ups.map(k=>G[k].sym).join('·')+' 동시 상승');A.push('송풍기 전원·덕트 상태 확인 후 재가동')}
+  if(ups.includes('CO')&&m.working&&s.wk.id==='weld'){C.push('용접 흄·연소가스에 따른 일산화탄소 발생');A.push('화기작업 일시 중지, 국소배기 위치 조정')}
+  if(ups.includes('H2S')&&m.pulse>1){C.push('슬러지 교반으로 퇴적물 속 황화수소 방출');A.push('교반 중지, 하부 작업자 상부로 이동 또는 대피')}
+  if(ups.includes('LEL')){C.push(m.working&&s.wk.id==='paint'?'유기용제 증기 축적':'가연성 가스·증기 축적');A.push('화기·스파크 원천 차단, 방폭 장비만 사용')}
+  if(ups.includes('O2')&&!ups.some(k=>k!=='O2')){C.push(m.n2?'질소 등 불활성가스 유입 의심 ― 다른 가스 변화 없이 산소만 감소':'산소 소모·치환에 따른 산소농도 감소');A.push('질소 배관 밸브·플랜지 차단 확인')}
+  if(!C.length)return c.inside?'<b>✅ 이상 추세 없음</b>현재 측정값과 추세가 모두 안정적입니다.':'<b>외부 대기</b>대피한 작업자의 단말은 외부 공기를 측정 중입니다.';
+  return `<b>🤖 원인 추정</b><ul>${C.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><b style="margin-top:8px">권고 조치</b><ul>${[...new Set(A)].map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
+}
+function renderLog(){const s=S.session;if(!s)return;$('#log').innerHTML=s.events.slice().reverse().map(e=>`<div><time>${fmtMS(e.t)}</time><span class="e${e.lvl}">${esc(e.txt)}</span></div>`).join('')}
+
+/* ---------------- 차트 ---------------- */
+function niceTicks(a,b,n){const span=b-a;if(span<=0)return[a];const st=Math.pow(10,Math.floor(Math.log10(span/n)));const m=span/n/st;const step=(m>=5?10:m>=2?5:m>=1?2:1)*st;const out=[];for(let v=Math.ceil(a/step)*step;v<=b+1e-9;v+=step)out.push(+v.toFixed(6));return out}
+function drawChart(cv,o){
+  const dpr=window.devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return;
+  if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
+  const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,w,h);
+  const L=44,R=20,T=12,B=24,pw=w-L-R,ph=h-T-B,[x0,x1]=o.x,[y0,y1]=o.y;
+  const X=t=>L+(t-x0)/(x1-x0)*pw,Y=v=>T+(1-(v-y0)/(y1-y0))*ph;
+  c.font='11px sans-serif';c.textBaseline='middle';
+  if(o.now!=null&&o.now<x1){c.fillStyle='#f1f5f9';c.fillRect(X(o.now),T,L+pw-X(o.now),ph);c.fillStyle='#94a3b8';c.textAlign='left';c.fillText('AI 예측 구간',X(o.now)+6,T+9)}
+  c.strokeStyle='#e5e7eb';c.lineWidth=1;c.fillStyle='#64748b';c.textAlign='right';
+  niceTicks(y0,y1,5).forEach(v=>{c.beginPath();c.moveTo(L,Y(v));c.lineTo(L+pw,Y(v));c.stroke();c.fillText(v,L-6,Y(v))});
+  c.textAlign='center';const xs=o.xStep||60;for(let t=Math.ceil(x0/xs)*xs;t<=x1;t+=xs){c.fillText(o.xfmt?o.xfmt(t):t,X(t),T+ph+13)}
+  c.save();c.beginPath();c.rect(L,T,pw,ph);c.clip();
+  if(o.band&&o.band.t.length){c.fillStyle='rgba(29,78,216,.12)';c.beginPath();o.band.t.forEach((t,i)=>i?c.lineTo(X(t),Y(o.band.hi[i])):c.moveTo(X(t),Y(o.band.hi[i])));for(let i=o.band.t.length-1;i>=0;i--)c.lineTo(X(o.band.t[i]),Y(o.band.lo[i]));c.closePath();c.fill()}
+  (o.limits||[]).forEach(l=>{c.strokeStyle=l.color;c.lineWidth=l.w||1.5;c.setLineDash(l.dash||[6,4]);c.beginPath();c.moveTo(L,Y(l.v));c.lineTo(L+pw,Y(l.v));c.stroke();c.setLineDash([]);c.fillStyle=l.color;c.textAlign='left';c.fillText(l.label,L+4,Y(l.v)-8)});
+  (o.markers||[]).forEach(m=>{if(m.t<x0||m.t>x1)return;c.strokeStyle=m.color;c.lineWidth=1.5;c.setLineDash([3,3]);c.beginPath();c.moveTo(X(m.t),T);c.lineTo(X(m.t),T+ph);c.stroke();c.setLineDash([]);c.fillStyle=m.color;c.textAlign='left';c.fillText(m.label,X(m.t)+4,T+22+(m.row||0)*14)});
+  (o.series||[]).forEach(sr=>{if(!sr.t.length)return;c.strokeStyle=sr.color;c.lineWidth=sr.w||2;c.setLineDash(sr.dash||[]);c.beginPath();let st=false;sr.t.forEach((t,i)=>{const v=sr.v[i];if(v==null||isNaN(v)){st=false;return}if(!st){c.moveTo(X(t),Y(v));st=true}else c.lineTo(X(t),Y(v))});c.stroke();c.setLineDash([])});
+  c.restore();
+}
+function drawMain(s,c,g){
+  const now=s.t,x0=Math.max(0,now-900),x1=Math.max(now,x0+300)+600;
+  const series=[];
+  s.ch.forEach(o=>{if(o===c)return;series.push({t:o.ser.t,v:o.ser[g.k],color:'#cbd5e1',w:1})});
+  series.push({t:c.ser.t,v:c.ser[g.k],color:'#0b2545',w:2.2});
+  let band=null;const tr=c.pred[g.k];
+  if(tr&&c.inside){const bt=[],lo=[],hi=[],pv=[];for(let x=0;x<=600;x+=20){const v=fcast(tr,x),ex=tr.tau?tr.tau*(1-Math.exp(-x/tr.tau)):x,u=1.96*Math.sqrt(tr.sd*tr.sd+(tr.se*ex)*(tr.se*ex));bt.push(now+x);pv.push(v);lo.push(v-u);hi.push(v+u)}band={t:bt,lo,hi};series.push({t:bt,v:pv,color:'#1d4ed8',w:2,dash:[6,4]})}
+  if(s.cfSer&&s.cfSer[g.k]){series.push({t:s.cfSer.t,v:s.cfSer[g.k],color:'#dc2626',w:2,dash:[3,3]})}
+  let vals=[];if(s.cfSer&&s.cfSer[g.k])vals=vals.concat(s.cfSer[g.k]);s.ch.forEach(o=>{const a=o.ser[g.k];for(let i=a.length-1;i>=0&&o.ser.t[i]>=x0;i--)vals.push(a[i])});if(band)vals=vals.concat(band.hi.slice(0,16),band.lo.slice(0,16));
+  let y0,y1;if(g.type==='low'){y0=Math.min(g.yMin,Math.floor(Math.min(...vals,g.yMin)-0.3));y1=Math.max(g.yMax,Math.ceil(Math.max(...vals,g.yMax)));}else{y0=0;y1=Math.max(g.yMax,Math.ceil(Math.max(...vals,0)*1.15))}
+  const limits=[{v:g.limit,color:'#dc2626',label:`기준 ${g.limit}${g.unit}`},{v:g.warn,color:'#d97706',label:`주의 ${g.warn}${g.unit}`,dash:[2,4],w:1}];
+  if(g.type==='low')limits.push({v:g.hiLimit,color:'#dc2626',label:`기준 ${g.hiLimit}% 미만`});
+  const mk=[];s.events.forEach(e=>{if(/송풍기 정지|대피 지시|쓰러짐 판정/.test(e.txt))mk.push({t:e.t,label:e.txt.split(' ―')[0].replace(/\(.*\)/,'').slice(0,14),color:e.lvl>=2?'#ea580c':'#64748b',row:mk.length%3})});
+  drawChart($('#cv-main'),{x:[x0,x1],y:[y0,y1],now,series,band,limits,markers:mk,xStep:x1-x0>1500?300:120,xfmt:t=>fmtMS(t)});
+}
+
+/* ---------------- 쓰러짐·119 ---------------- */
+function openRescue(c){
+  const s=S.session;if(s.rescue)return;s.rescue={who:c.name,t:s.t};
+  const last={};GASES.forEach(g=>{const a=c.ser[g.k];last[g.k]=a[a.length-1]});
+  const txt=`[119 신고 문안 ― 감시인 낭독용]
+"${s.p.site} ${s.sp.name} 밀폐공간 작업 중 작업자 1명이 쓰러져 응답이 없습니다.
+위치: ${s.p.site} / ${s.sp.name} 내부 ${c.zone}부
+발생 시각: ${fmtClock(s.startWall+s.t*1000)} 무렵 (움직임 정지 약 ${c.still}초)
+내부 공기: 산소 ${fv('O2',last.O2)}%, 일산화탄소 ${fv('CO',last.CO)}ppm, 황화수소 ${fv('H2S',last.H2S)}ppm, 가연성가스 ${fv('LEL',last.LEL)}%LEL
+현장에 송기마스크·구조용 삼각대가 있습니다. 출입구는 ${s.p.open}곳입니다."`;
+  $('#modal-body').innerHTML=`<div class="rescue"><h2>⛔ ${esc(c.name)} 쓰러짐 판정 ― 즉시 119 신고</h2>
+   <p style="margin:0 0 10px">2025년 12월 시행 개정 규칙에 따라 <b>감시인이 119에 신고하고 안내에 따라 조치</b>해야 합니다.</p>
+   <div class="callbox">${esc(txt)}</div>
+   <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0" class="noprint">
+     <a class="btn dan lg" href="tel:119">📞 119 전화 연결</a>
+     <button class="btn lg" onclick="navigator.clipboard&&navigator.clipboard.writeText(${JSON.stringify(txt).replace(/"/g,'&quot;')});toast('신고 문안을 복사했습니다')">문안 복사</button>
+     <button class="btn ok lg" onclick="rescueLog('신고')">신고 완료 기록</button>
+     <button class="btn lg" onclick="rescueLog('구조')">구조 완료 기록</button>
+   </div>
+   <div class="card" style="background:#fffbeb;border-color:#fde68a"><b>⚠ 2차 재해 방지 수칙</b><ul style="margin:6px 0 0;padding-left:18px">
+    <li>보호구 없이 절대 진입하지 마십시오. 밀폐공간 사고는 구조하러 들어간 사람까지 다치는 경우가 많습니다.</li>
+    <li>송기마스크 또는 공기호흡기를 착용한 구조자만, 구명밧줄을 연결한 상태로 진입합니다.</li>
+    <li>송풍기를 최대로 가동하고, 다른 작업자는 모두 밖으로 대피시킵니다.</li>
+    <li>구조 후 119 안내에 따라 응급처치를 하고, 의식이 있어도 반드시 병원 진료를 받게 합니다.</li></ul></div></div>`;
+  $('#modal').classList.add('on');
+}
+function rescueLog(k){const s=S.session;if(!s)return;if(k==='신고')addEvent(9,'감시인 119 신고 완료');else{addEvent(0,'구조 완료 ― 쓰러진 작업자 외부 이송');s.ch.forEach(c=>{if(c.down){c.inside=false;c.down=false;c.stage=0;c.still=0}})}toast(k+' 완료를 기록했습니다')}
+function closeModal(){$('#modal').classList.remove('on')}
+
+/* ---------------- 종료·보고서 ---------------- */
+function endSession(){
+  const s=S.session;if(!s||s.ended)return;
+  s.ended=true;stopLoop();
+  const fixed=s.ch.find(c=>!c.worker);const pre={};GASES.forEach(g=>{const v=fixed.ser[g.k][0];pre[g.k]=v==null?null:+v.toFixed(G[g.k].dec)});
+  const preOk=GASES.every(g=>gasState(g.k,pre[g.k])<3);
+  const stats={},mx={O2:99,CO:0,H2S:0,LEL:0};
+  s.ch.forEach(c=>{stats[c.name]={};GASES.forEach(g=>{const a=c.ser[g.k].filter((v,i)=>c.ser.t[i]!=null);if(!a.length)return;const mn=Math.min(...a),mxv=Math.max(...a),av=a.reduce((x,y)=>x+y,0)/a.length;stats[c.name][g.k]={min:mn,max:mxv,avg:av};if(g.k==='O2')mx.O2=Math.min(mx.O2,mn);else mx[g.k]=Math.max(mx[g.k],mxv)})});
+  const exceeded=s.first.exc!=null;
+  const series=[];s.ch.forEach(c=>{for(let i=0;i<c.ser.t.length;i+=5)series.push([c.ser.t[i],c.name,...GASES.map(g=>c.ser[g.k][i])])});
+  const rec={id:s.id,example:false,created:new Date(s.startWall).toISOString(),end:new Date(s.startWall+s.t*1000).toISOString(),site:s.p.site,spaceId:s.sp.id,spaceName:s.sp.name,workId:s.wk.id,workName:s.wk.name,crew:s.p.crew,measurer:s.p.meas,supervisor:s.p.sup,
+    risk:{score:s.r.score,grade:s.r.grade.t},factors:s.r.factors,pre,preOk,mx,adequate:!exceeded,alarms:s.alarmCount+(s.rescue?1:0),evac:!!s.first.evac,rescue:s.rescue,
+    lead:(()=>{const X=excOf(s),PX=predFor(s,X);return PX!=null&&X&&X.t>=PX?{gas:X.gas,sec:X.t-PX,cf:!!X.cf}:null})(),
+    firstPred:s.first.pred,firstExc:s.first.exc,firstEvac:s.first.evac,duration:s.t,events:s.events.map(e=>({...e,clock:fmtClock(s.startWall+e.t*1000)})),stats,series,retain:null};
+  rec.retain=retainDate(rec.created);
+  const all=loadRecords();all.unshift(rec);saveRecords(all);
+  addEvent(9,'작업 종료 ― 측정기록 자동 저장(보존기한 '+rec.retain.slice(0,10)+')');
+  renderMonitor();showReport(rec);
+  return rec;
+}
+function showReport(rec){
+  const ok=v=>v?'<span class="okmark">적정</span>':'<span class="ngmark">부적정</span>';
+  const statRows=rec.stats?Object.entries(rec.stats).map(([n,st])=>`<tr><td>${esc(n)}</td>${GASES.map(g=>st[g.k]?`<td>${fv(g.k,st[g.k].min)} / ${fv(g.k,st[g.k].avg)} / ${fv(g.k,st[g.k].max)}</td>`:'<td>-</td>').join('')}</tr>`).join(''):'';
+  const ev=(rec.events||[]).filter(e=>e.lvl>=1||/허가|종료|대피|신고|구조|재입장|송풍기/.test(e.txt));
+  $('#modal-body').innerHTML=`<div class="rep">
+   <div class="noprint" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+     <button class="btn pri" onclick="window.print()">🖨 인쇄·PDF 저장</button>
+     ${rec.series?`<button class="btn" onclick="exportRecCSV('${rec.id}')">측정값 CSV</button>`:''}
+     ${rec.example?'<span class="tag">예시 데이터</span>':''}
+   </div>
+   <h2>밀폐공간 산소·유해가스 측정기록 및 작업 보고서</h2>
+   <div class="muted" style="font-size:13px">기록번호 ${esc(rec.id)} · AI 밀폐공간 작업 안전 내비게이터 자동 작성</div>
+   <table>
+    <tr><th>측정 일시</th><td>${fmtDate(rec.created)} ~ ${fmtDate(rec.end)}</td><th>측정 장소</th><td>${esc(rec.site)} / ${esc(rec.spaceName)}</td></tr>
+    <tr><th>측정자</th><td>${esc(rec.measurer)}</td><th>감시인</th><td>${esc(rec.supervisor)}</td></tr>
+    <tr><th>작업 내용</th><td>${esc(rec.workName)} (${rec.crew}명)</td><th>AI 위험평가</th><td>${esc(rec.risk.grade)} (${rec.risk.score}점)</td></tr>
+    <tr><th>작업 전 적정공기</th><td>${ok(rec.preOk)} ― O₂ ${fv('O2',rec.pre.O2)}%, CO ${fv('CO',rec.pre.CO)}ppm, H₂S ${fv('H2S',rec.pre.H2S)}ppm, LEL ${fv('LEL',rec.pre.LEL)}%</td><th>작업 중 적정공기</th><td>${ok(rec.adequate)} ― 최저 O₂ ${fv('O2',rec.mx.O2)}%, 최고 CO ${fv('CO',rec.mx.CO)}ppm, H₂S ${fv('H2S',rec.mx.H2S)}ppm, LEL ${fv('LEL',rec.mx.LEL)}%</td></tr>
+    <tr><th>경보·대피</th><td>경보 ${rec.alarms}회 · ${rec.evac?'대피 실시':'대피 없음'}${rec.rescue?' · 쓰러짐 판정('+esc(rec.rescue.who)+')':''}</td><th>AI 예측 선행시간</th><td>${rec.lead?`<b>${fmtDur(rec.lead.sec)}</b> (${G[rec.lead.gas].name} 기준 초과${rec.lead.cf?'(계속 작업 시 가상 계산)':''}보다 먼저 대피 권고)`:'해당 없음'}</td></tr>
+    <tr><th>보존기한</th><td colspan="3"><b>${rec.retain.slice(0,10)}</b>까지 (측정·평가 결과 3년 보존 ― 산업안전보건기준에 관한 규칙, 2025.12.1 시행)</td></tr>
+   </table>
+   ${statRows?`<h3 style="font-size:15px;margin:6px 0">측정 채널별 통계 (최저 / 평균 / 최고)</h3><table class="stt"><tr><th>채널</th>${GASES.map(g=>`<th>${g.sym} (${g.unit})</th>`).join('')}</tr>${statRows}</table>`:'<p class="muted">예시 기록이라 채널별 상세 측정값은 없습니다.</p>'}
+   ${ev.length?`<h3 style="font-size:15px;margin:6px 0">경보·조치 이력</h3><table><tr><th style="width:90px">시각</th><th style="width:auto">내용</th></tr>${ev.map(e=>`<tr><td>${e.clock||fmtMS(e.t)}</td><td>${esc(e.txt)}</td></tr>`).join('')}</table>`:''}
+   <div style="display:flex;gap:30px;margin-top:20px;font-size:14px"><div>측정자 : ${esc(rec.measurer)} (서명)</div><div>감시인 : ${esc(rec.supervisor)} (서명)</div><div>관리감독자 : ____________ (서명)</div></div>
+  </div>`;
+  $('#modal').classList.add('on');
+}
+function dl(name,text,type){const b=new Blob(['﻿'+text],{type:type||'text/csv;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+function exportRecCSV(id){const r=loadRecords().find(x=>x.id===id);if(!r||!r.series)return;const st=new Date(r.created).getTime();
+  dl(`측정기록_${id}.csv`,'시각,경과초,채널,O2(%),CO(ppm),H2S(ppm),LEL(%LEL)\n'+r.series.map(x=>[fmtClock(st+x[0]*1000),x[0],x[1],...x.slice(2)].join(',')).join('\n'))}
+
+/* ---------------- 기록 대장 ---------------- */
+function renderRecords(){
+  const all=loadRecords();const q=$('#rf-q').value.trim(),sp=$('#rf-s').value,a=$('#rf-a').value;
+  const list=all.filter(r=>(!q||[r.site,r.spaceName,r.measurer,r.workName].join(' ').includes(q))&&(!sp||r.spaceId===sp)&&(!a||(a==='alarm'?r.alarms>0:r.alarms===0)));
+  const leads=all.filter(r=>r.lead).map(r=>r.lead.sec);
+  $('#rec-kpi').innerHTML=[['전체 기록',all.length+'건'],['경보 발생',all.filter(r=>r.alarms>0).length+'건'],['작업 중 부적정',all.filter(r=>!r.adequate).length+'건'],['평균 예측 선행시간',leads.length?fmtDur(leads.reduce((x,y)=>x+y,0)/leads.length):'-']].map(k=>`<div class="kpi"><div class="k"><small>${k[0]}</small><b>${k[1]}</b></div></div>`).join('');
+  $('#rec-tbl').innerHTML='<tr><th>측정 일시</th><th>사업소 / 공간</th><th>작업</th><th>측정자</th><th>위험평가</th><th>적정공기</th><th>경보</th><th>보존기한</th><th></th></tr>'+
+   list.map(r=>`<tr><td>${fmtDate(r.created)} ${r.example?'<span class="tag">예시</span>':''}</td><td>${esc(r.site)}<div class="muted" style="font-size:12px">${esc(r.spaceName)}</div></td><td>${esc(r.workName)}</td><td>${esc(r.measurer)}</td><td><span class="lvl lvl${gradeOf(r.risk.score).l}">${esc(r.risk.grade)}</span></td><td>${r.adequate?'<span class="lvl lvl0">적정</span>':'<span class="lvl lvl3">부적정</span>'}</td><td>${r.alarms?r.alarms+'회':'-'}</td><td>${r.retain.slice(0,10)}</td><td><button class="btn sm" onclick="showReport(loadRecords().find(x=>x.id==='${r.id}'))">보고서</button></td></tr>`).join('')+(list.length?'':'<tr><td colspan=9 class="muted" style="text-align:center;padding:30px">조건에 맞는 기록이 없습니다</td></tr>');
+}
+function exportLedgerCSV(){const all=loadRecords();dl('밀폐공간_측정기록대장.csv','기록번호,측정시작,측정종료,사업소,공간,작업,측정자,감시인,위험점수,위험등급,작업전적정공기,작업중적정공기,최저O2,최고CO,최고H2S,최고LEL,경보횟수,대피,보존기한,예시\n'+all.map(r=>[r.id,fmtDate(r.created),fmtDate(r.end),r.site,r.spaceName,r.workName,r.measurer,r.supervisor,r.risk.score,r.risk.grade,r.preOk?'적정':'부적정',r.adequate?'적정':'부적정',r.mx.O2,r.mx.CO,r.mx.H2S,r.mx.LEL,r.alarms,r.evac?'Y':'N',r.retain.slice(0,10),r.example?'Y':'N'].map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n'))}
+function backupJSON(){dl('safenav_backup_'+new Date().toISOString().slice(0,10)+'.json',JSON.stringify(loadRecords()),'application/json')}
+function initRecords(){
+  $('#rf-s').innerHTML='<option value="">전체 공간</option>'+SPACES.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('');
+  ['#rf-q','#rf-s','#rf-a'].forEach(id=>$(id).addEventListener('input',renderRecords));
+  $('#restore').onchange=e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{try{const d=JSON.parse(rd.result);if(!Array.isArray(d))throw 0;const cur=loadRecords(),ids=new Set(cur.map(r=>r.id));const add=d.filter(r=>r&&r.id&&!ids.has(r.id));saveRecords(add.concat(cur));renderRecords();toast(add.length+'건을 불러왔습니다')}catch(err){toast('백업 파일 형식이 올바르지 않습니다')}};rd.readAsText(f);e.target.value=''};
+}
+
+/* ---------------- 실측 데이터 분석 ---------------- */
+let A=null;
+function parseTime(s){s=String(s).trim();if(/^-?\d+(\.\d+)?$/.test(s))return +s;let m=s.match(/^(\d{1,2}):(\d{2})(?::(\d{2}(?:\.\d+)?))?$/);if(m)return(+m[1])*3600+(+m[2])*60+(+(m[3]||0));const d=Date.parse(s.replace(' ','T'));return isNaN(d)?null:d/1000}
+function parseCSV(text){
+  text=text.replace(/^﻿/,'');const lines=text.split(/\r?\n/).filter(l=>l.trim());if(lines.length<3)throw new Error('데이터 행이 너무 적습니다');
+  const delim=[',',';','\t'].sort((a,b)=>lines[0].split(b).length-lines[0].split(a).length)[0];
+  const hd=lines[0].split(delim).map(h=>h.trim().replace(/^"|"$/g,'').toLowerCase());
+  const find=re=>hd.findIndex(h=>re.test(h));
+  const ix={t:find(/time|시간|시각|date|일시|timestamp/),O2:find(/o2|산소|oxygen/),CO:find(/^co\b|^co[\s(_]|일산화|carbon\s*mon|^co$/),H2S:find(/h2s|황화수소/),LEL:find(/lel|가연|ch4|메탄|ex/)};
+  if(ix.t<0)throw new Error('시간 열을 찾지 못했습니다 (time 또는 시간)');
+  if(['O2','CO','H2S','LEL'].every(k=>ix[k]<0))throw new Error('가스 열(O2, CO, H2S, LEL)을 찾지 못했습니다');
+  const rows=[];let t0=null,prevT=null,dayAdd=0;
+  for(let i=1;i<lines.length;i++){const c=lines[i].split(delim).map(x=>x.trim().replace(/^"|"$/g,''));let t=parseTime(c[ix.t]);if(t==null)continue;
+    if(prevT!=null&&t+dayAdd<prevT-43200)dayAdd+=86400;t+=dayAdd;prevT=t;if(t0==null)t0=t;
+    const r={t:t-t0};['O2','CO','H2S','LEL'].forEach(k=>{if(ix[k]>=0){const v=parseFloat(c[ix[k]]);r[k]=isNaN(v)?null:v}});rows.push(r)}
+  if(rows.length<10)throw new Error('읽을 수 있는 데이터 행이 10개 미만입니다');
+  return{rows,gases:['O2','CO','H2S','LEL'].filter(k=>ix[k]>=0)};
+}
+function backtest(data,leadMin,win){
+  const res={};const lead=leadMin*60;
+  data.gases.forEach(k=>{const g=G[k];const ts=[],vs=[];const alarms=[],exc=[];let inExc=false,armed=true,lastPred=null,cntBad=0;
+    data.rows.forEach(r=>{if(r[k]==null)return;ts.push(r.t);vs.push(r[k]);const now=r.t;const st=gasState(k,r[k])===3;
+      cntBad=st?cntBad+1:0;
+      if(!inExc&&cntBad>=2){inExc=true;exc.push({t:now,pred:lastPred&&now-lastPred.t<=lead+900?lastPred.t:null});lastPred=null}
+      if(inExc&&!st){inExc=false;armed=true}
+      if(!inExc){const tr=trend(ts,vs,now,win,win/2.7);if(tr){const ttt=timeToLimit(g,tr);if(ttt>0&&ttt<=lead&&armed){lastPred={t:now,ttt};alarms.push({t:now,ttt});armed=false}
+        if(isFinite(ttt)===false&&!armed&&lastPred&&now-lastPred.t>lead+300){armed=true;lastPred=null}}}
+    });
+    const hit=exc.filter(e=>e.pred!=null).length;const used=new Set(exc.filter(e=>e.pred!=null).map(e=>e.pred));
+    res[k]={exc,alarms,hit,miss:exc.length-hit,falseAl:alarms.filter(a=>!used.has(a.t)).length,ts,vs};
+  });
+  return res;
+}
+function runAnalysis(data,label){
+  A={data,label};const lead=Math.max(1,+$('#a-lead').value||5),win=Math.max(30,+$('#a-win').value||120);
+  const res=backtest(data,lead,win);A.res=res;
+  const allExc=[],dur=data.rows[data.rows.length-1].t;
+  Object.entries(res).forEach(([k,r])=>r.exc.forEach(e=>allExc.push({k,...e})));
+  const leads=allExc.filter(e=>e.pred!=null).map(e=>e.t-e.pred);
+  const tot=Object.values(res);
+  $('#a-res').style.display='block';
+  $('#a-sum').innerHTML=`<b>${esc(label)}</b><br>측정 ${data.rows.length.toLocaleString()}건 · 기간 ${fmtDur(dur)} · 가스 ${data.gases.map(k=>G[k].sym).join(', ')}`;
+  $('#a-kpi').innerHTML=[['기준 초과 사건',allExc.length+'건'],['사전 예측 성공',leads.length+'건'],['평균 선행시간',leads.length?fmtDur(leads.reduce((a,b)=>a+b,0)/leads.length):'-'],['초과 없이 끝난 경보',tot.reduce((a,b)=>a+b.falseAl,0)+'건']].map(k=>`<div class="k"><small>${k[0]}</small><b>${k[1]}</b></div>`).join('');
+  $('#a-charts').innerHTML=data.gases.map(k=>`<div><b style="font-size:14px">${G[k].sym} ${G[k].name}</b><div class="chartbox"><canvas id="ac-${k}"></canvas></div></div>`).join('');
+  requestAnimationFrame(()=>data.gases.forEach(k=>{const g=G[k],r=res[k];const vals=r.vs.filter(v=>v!=null);
+    let y0,y1;if(g.type==='low'){y0=Math.min(g.yMin,Math.floor(Math.min(...vals)-0.3));y1=Math.max(g.yMax,Math.ceil(Math.max(...vals)))}else{y0=0;y1=Math.max(g.yMax,Math.ceil(Math.max(...vals)*1.15))}
+    const mk=[];r.alarms.forEach((a,i)=>mk.push({t:a.t,label:'예측 경보',color:'#ea580c',row:0}));r.exc.forEach(e=>mk.push({t:e.t,label:'기준 초과',color:'#dc2626',row:1}));
+    drawChart($('#ac-'+k),{x:[0,dur],y:[y0,y1],series:[{t:r.ts,v:r.vs,color:'#0b2545',w:1.6}],limits:[{v:g.limit,color:'#dc2626',label:'기준 '+g.limit+g.unit}],markers:mk,xStep:dur>7200?1800:dur>1800?600:120,xfmt:t=>fmtMS(t)})}));
+  $('#a-tbl').innerHTML='<tr><th>가스</th><th>기준 초과 시점(경과)</th><th>AI 예측 경보 시점</th><th>선행시간</th><th>판정</th></tr>'+(allExc.length?allExc.sort((a,b)=>a.t-b.t).map(e=>`<tr><td>${G[e.k].name}</td><td>${fmtMS(e.t)}</td><td>${e.pred!=null?fmtMS(e.pred):'-'}</td><td><b>${e.pred!=null?fmtDur(e.t-e.pred):'-'}</b></td><td>${e.pred!=null?'<span class="lvl lvl0">사전 예측</span>':'<span class="lvl lvl3">급변(예측 불가)</span>'}</td></tr>`).join(''):'<tr><td colspan=5 class="muted" style="text-align:center;padding:20px">기준 초과 사건이 없습니다</td></tr>');
+}
+function makeSample(){
+  const R=(()=>{let s=7;return()=>{s=s*16807%2147483647;return s/2147483647}})();const g=()=>{let u=R()||1e-9,v=R();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)};
+  const rows=[];let co=3,h2s=0.4,o2=20.8,lel=1,fan=true,pulse=0;const st=new Date();st.setHours(9,0,0,0);
+  for(let t=0;t<=5400;t+=10){
+    if(t===1500)fan=false;if(t===2400)fan=true;if(t===3600)pulse=30;
+    const q=fan?0.5:0.02,V=80;
+    co+=10*((fan?6:6)/V-q/V*co);h2s+=10*((0.3+pulse)/V-q/V*h2s);pulse*=Math.exp(-10/80);o2+=10*(-(0.004)/V*o2+q/V*(20.9-o2));lel+=10*(0.4/V-q/V*lel);
+    const d=new Date(+st+t*1000);rows.push([fmtClock(d),(o2+g()*0.03).toFixed(1),Math.max(0,co+g()*0.5).toFixed(1),Math.max(0,h2s+g()*0.1).toFixed(1),Math.max(0,lel+g()*0.25).toFixed(1)].join(','))}
+  return 'time,O2,CO,H2S,LEL\n'+rows.join('\n');
+}
+function loadSampleCSV(){try{runAnalysis(parseCSV(makeSample()),'예시 데이터(가상) ― 용접 중 25분에 송풍기 정지, 60분에 슬러지 교반')}catch(e){toast(e.message)}}
+function downloadTemplate(){dl('복합가스측정_양식.csv','time,O2,CO,H2S,LEL\n09:00:00,20.9,0,0,0\n09:00:10,20.9,0.5,0,0\n09:00:20,20.8,1.0,0.1,0\n')}
+function initAnalysis(){
+  const handle=f=>{if(!f)return;const rd=new FileReader();rd.onload=()=>{try{runAnalysis(parseCSV(rd.result),f.name)}catch(e){toast(e.message)}};rd.readAsText(f,'utf-8')};
+  $('#csvfile').onchange=e=>{handle(e.target.files[0]);e.target.value=''};
+  const d=$('#drop');d.ondragover=e=>{e.preventDefault();d.classList.add('hover')};d.ondragleave=()=>d.classList.remove('hover');d.ondrop=e=>{e.preventDefault();d.classList.remove('hover');handle(e.dataTransfer.files[0])};
+  ['#a-lead','#a-win'].forEach(id=>$(id).addEventListener('change',()=>{if(A)runAnalysis(A.data,A.label)}));
+}
+
+/* ---------------- 자동 시연 ---------------- */
+function caption(t,sub){const c=$('#caption');if(!t){c.classList.remove('on');return}c.innerHTML=esc(t)+(sub?`<small>${esc(sub)}</small>`:'<small>자동 시연 중 · 화면 아무 곳이나 조작하면 직접 체험으로 전환됩니다</small>');c.classList.add('on')}
+function hold(ms){S.holdUntil=performance.now()+ms}
+function setPermitForm(o){Object.entries(o).forEach(([k,v])=>{const e=$('#p-'+k);if(e)e.value=v});renderPermit()}
+function startDemo(kind){
+  closeModal();
+  if(kind==='gas'){setPermitForm({site:'○○발전본부 1호기',space:'boiler',work:'weld',vol:80,flow:30,open:2,crew:3,dur:4,shut:24,purge:'0'})}
+  else{setPermitForm({site:'○○발전본부 수처리설비',space:'sump',work:'sludge',vol:60,flow:25,open:1,crew:3,dur:3,shut:72,purge:'0'})}
+  const {p,r}=renderPermit();rnd=gn();
+  S.speed=kind==='gas'?15:12;$('#b-speed').value=S.speed>=15?'20':'10';
+  go('monitor');startSession(p,r,{quiet:true});
+  const s=S.session;S.gas=kind==='gas'?'CO':'H2S';S.sel=0;buildGasTabs();
+  const steps=kind==='gas'?[
+    {at:0,cap:`작업허가 발급 ― 보일러 노내 용접, AI 위험평가 '${r.grade.t}(${r.score}점)', 작업자 3명 입장`,hold:2600},
+    {at:30,act:()=>scWork(true),cap:'용접 시작 ― CO가 오르기 시작하면 AI가 잠시 \'주의\'로 지켜보다가, 환기로 농도가 안정되는 곡선임을 판별하면 정상으로 되돌립니다',hold:3200},
+    {at:150,act:()=>scFan(false),cap:'⚠ 송풍기가 멈췄습니다. 현재 농도는 기준 이하라서 기존 경보기는 아직 울리지 않습니다',hold:3000},
+    {when:()=>s.level>=2,act:()=>{const c=s.ch.find(x=>x.level>=2);return`🤖 AI가 농도 상승 추세를 분석했습니다 ― ${c?c.lvReason:''}. 기준을 넘기 전에 대피를 권고합니다`},hold:3800},
+    {after:16,act:()=>scEvac(),cap:'📢 감시인 대피 지시 → 작업자 전원 기준 초과 전에 대피 완료. 내부 고정센서는 계속 측정합니다',hold:2800},
+    {after:4,act:()=>{const X=excOf(s);return X?`대피하지 않고 용접을 계속했다면 ${fmtMS(X.t)}에 기준(30ppm)을 넘었을 것으로 계산됩니다 ― 기존 경보기보다 ${fmtDur(X.t-predFor(s,X))} 먼저 대피를 권고한 셈입니다`:'작업자 전원이 기준 초과 전에 대피했습니다'},hold:4600},
+    {after:10,act:()=>scFan(true),cap:'송풍기 재가동 → 고정센서로 적정공기 회복을 확인한 뒤에만 재입장할 수 있습니다',hold:2600},
+    {after:120,act:()=>{endSession()},cap:'시연 종료 ― 측정자·일시·장소·적정공기 여부가 담긴 측정기록이 자동으로 만들어지고 3년 보존기한이 관리됩니다',hold:0,end:true},
+  ]:[
+    {at:0,cap:`작업허가 발급 ― 집수정 슬러지 제거, AI 위험평가 '${r.grade.t}(${r.score}점)', 작업자 3명 입장`,hold:2600},
+    {at:20,act:()=>scWork(true),cap:'슬러지 제거 작업 시작 ― 하부 작업자의 황화수소 값을 연속으로 측정합니다',hold:2200},
+    {at:70,act:()=>{S.sel=1;scDown(1)},cap:'⚠ (재현) 작업자 2가 쓰러졌습니다 ― 단말의 움직임 센서 신호가 멈춥니다',hold:2600},
+    {when:()=>s.ch[1].stage>=1,cap:'30초 동안 움직임이 없어 단말이 진동으로 응답을 요청합니다 (오경보면 작업자가 버튼으로 해제)',hold:3000},
+    {when:()=>s.ch[1].stage>=2,cap:'응답이 없어 쓰러짐으로 판정 ― 감시인에게 119 신고 문안과 2차 재해 방지 수칙을 즉시 띄웁니다',hold:0,end:true},
+  ];
+  S.demo={kind,steps,idx:0,lastT:0};
+  const first=steps[0];caption(first.cap);hold(first.hold||0);S.demo.idx=1;S.demo.lastT=0;
+}
+function demoTick(){
+  const d=S.demo,s=S.session;if(!d||!s)return;const st=d.steps[d.idx];if(!st)return;
+  let fire=false;if(st.at!=null)fire=s.t>=st.at;else if(st.when)fire=st.when();else if(st.after!=null)fire=s.t-d.lastT>=st.after;
+  if(!fire)return;
+  const ret=st.act?st.act():null;caption(typeof ret==='string'?ret:st.cap,st.end?'시연이 끝났습니다 · 같은 화면에서 직접 조작해 보실 수 있습니다':null);
+  if(st.hold)hold(st.hold);d.lastT=s.t;d.idx++;
+  if(st.end){S.demo=null;setTimeout(()=>caption(null),7000)}
+}
+function cancelDemo(){if(S.demo){S.demo=null;S.holdUntil=0;caption(null);toast('자동 시연을 멈추고 직접 체험으로 전환했습니다')}}
+['#v-monitor .card','#tabs'].forEach(sel=>document.addEventListener('pointerdown',e=>{if(S.demo&&e.target.closest(sel)&&e.isTrusted)cancelDemo()},true));
+
+/* ---------------- 시작 ---------------- */
+initPermit();initRecords();initAnalysis();bindMonitor();
+window.addEventListener('resize',()=>{if(S.view==='monitor')renderMonitor();if(S.view==='analysis'&&A)runAnalysis(A.data,A.label)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
+</script>
+</body>
+</html>
